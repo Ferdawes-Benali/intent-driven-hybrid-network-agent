@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Secrets et configuration locale
+.env
+
+# État d'exécution (dépôts Git d'état de netctl, configs de travail, télémétrie, modèles)
+var/
+translator/rag/.chroma/
+clab-*/
+.clab*
+
+# Résultats de campagne : seuls les résultats finaux sont versionnés (dossier dédié)
+eval/results/*
+!eval/results/.gitkeep
+!eval/results/finale/
+
+# Éditeurs et systèmes
+.vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,5 @@
+# Dépendances lourdes, hors CI : Batfish (vérificateur) et RAG ChromaDB.
+-r requirements.txt
+chromadb==0.5.23
+pybatfish==2025.7.7.2423
+sentence-transformers==3.3.1

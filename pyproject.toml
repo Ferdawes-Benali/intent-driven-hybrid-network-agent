@@ -1,0 +1,28 @@
+[project]
+name = "projet13-agent-hybride"
+version = "0.1.0"
+description = "Agent hybride de réseau piloté par l'intention (projet 13, RT4, INSAT)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "slow: test lent (Batfish, laboratoire) exclu de la CI",
+    "llm: test qui appelle un vrai modèle Ollama, exclu de la CI",
+    "lab: test qui exige le laboratoire Containerlab",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["var", "eval/results"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008", "UP007", "UP045", "E731"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["agent", "catalogue", "classic", "contracts", "eval", "measure", "mocks", "monitor", "netctl", "risk", "security", "translator", "twin", "verifier", "waves"]
