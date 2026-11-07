@@ -1,0 +1,19 @@
+# Services d'appui (le laboratoire réseau est géré par Containerlab, voir Makefile).
+# Images référencées par version, jamais « latest » (plan §7.5).
+services:
+  batfish:
+    image: batfish/allinone:2025.7.7.2423
+    ports:
+      - "9996:9996"
+      - "9997:9997"
+    restart: unless-stopped
+  ollama:
+    image: ollama/ollama:0.5.4
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  ollama:
