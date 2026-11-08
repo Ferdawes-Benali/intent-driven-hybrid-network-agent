@@ -1,0 +1,57 @@
+# Propriété des dossiers (plan §6) : la revue du propriétaire est requise.
+# Remplacer chaque @… par le nom d'utilisateur GitHub réel du membre.
+# P1 = Rihab, P2 = Mariem, P3 = Malek, P4 = Ferdawes.
+
+# Dépôt, CI et fichiers communs : P4 (gestion du dépôt)
+*                         @Ferdawes-Benali
+/.github/                 @Ferdawes-Benali
+/Makefile                 @Ferdawes-Benali
+/requirements*.txt        @Ferdawes-Benali
+
+# Fichiers partagés : tout le monde est consulté
+/contracts/               @zemni31 @ELMariem @malekbenmabrouk-droid @Ferdawes-Benali
+
+# Partie A — P1
+/lab/                     @zemni31
+/netctl/                  @zemni31
+/twin/                    @zemni31
+/waves/                   @zemni31
+/measure/                 @zemni31
+/mocks/fake_netctl.py     @zemni31
+/docs/addressing.md       @zemni31
+/tests/netctl/            @zemni31
+/tests/twin/              @zemni31
+/tests/waves/             @zemni31
+/tests/measure/           @zemni31
+/tests/contracts/         @zemni31
+/tests/test_e2e_mocks.py  @zemni31
+/tests/conftest.py        @zemni31
+
+# Partie B — P2
+/translator/              @ELMariem
+/security/                @ELMariem
+/mocks/gold_translator.py @ELMariem
+/mocks/fake_llm.py        @ELMariem
+/tests/translator/        @ELMariem
+/tests/security/          @ELMariem
+
+# Partie C — P3
+/verifier/                @malekbenmabrouk-droid
+/classic/                 @malekbenmabrouk-droid
+/agent/                   @malekbenmabrouk-droid
+/mocks/replay_verifier.py @malekbenmabrouk-droid
+/mocks/replays/           @malekbenmabrouk-droid
+/tests/verifier/          @malekbenmabrouk-droid
+/tests/classic/           @malekbenmabrouk-droid
+/tests/agent/             @malekbenmabrouk-droid
+
+# Partie D — P4
+/catalogue/               @Ferdawes-Benali
+/risk/                    @Ferdawes-Benali
+/monitor/                 @Ferdawes-Benali
+/eval/                    @Ferdawes-Benali
+/mocks/telemetry_gen.py   @Ferdawes-Benali
+/tests/catalogue/         @Ferdawes-Benali
+/tests/risk/              @Ferdawes-Benali
+/tests/monitor/           @Ferdawes-Benali
+/tests/eval/              @Ferdawes-Benali
