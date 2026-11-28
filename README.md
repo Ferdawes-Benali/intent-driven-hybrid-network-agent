@@ -2,8 +2,7 @@
 
 [![ci](https://github.com/Ferdawes-Benali/intent-driven-hybrid-network-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Ferdawes-Benali/intent-driven-hybrid-network-agent/actions/workflows/ci.yml)
 
-**Projet 13 — RT4 « Réseau haut débit », INSAT, 2026/2027**
-Rihab Zemni · Mariem Elabed · Malek Ben Mabrouk · Ferdawes Benali — encadrant : M. Kamel Karoui
+**Projet 13 — RT4 « Réseau haut débit », INSAT, 2026/2027** 
 
 L'opérateur écrit ce qu'il veut, en français ou en anglais ; l'agent le traduit en configuration FRRouting, **prouve** que c'est correct, l'**essaie** sur un jumeau numérique, puis le **déploie par vagues** avec **retour arrière automatique**.
 
