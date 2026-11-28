@@ -7,7 +7,7 @@ ABL ?= no_verify no_twin no_waves no_risk no_reform
 SEEDS ?= 1 2 3 4 5
 CLAB ?= sudo containerlab
 
-.PHONY: help setup lint format test test-contracts e2e e2e-lab lab-up lab-down twin-up twin-down \
+.PHONY: help ui setup lint format test test-contracts e2e e2e-lab lab-up lab-down twin-up twin-down \
         lab-status demo campaign figures attacks risk-train catalogue clean
 
 help:
@@ -74,6 +74,9 @@ attacks: ## Campagne d'attaques avec et sans défenses (LLM=naive|ollama)
 risk-train: ## Entraîne puis évalue le prédicteur de risque appris
 	$(PYTHON) -m risk.model train
 	$(PYTHON) -m risk.model evaluate
+
+ui: ## Interface web de démonstration (http://localhost:8000)
+	$(PYTHON) -m demo_ui
 
 clean: ## Supprime l'état local (var/), les caches
 	$(PYTHON) -m netctl.labctl clean --all
