@@ -1,0 +1,25 @@
+{
+  "intent_id": "I001",
+  "status": "fail",
+  "properties": [
+    {
+      "index": 0,
+      "satisfied": false,
+      "counterexample": "icmp 10.20.0.5 -> 10.30.0.10 ACCEPTÉ (chemin guest-host>r5>r4>hr-server)"
+    },
+    {
+      "index": 1,
+      "satisfied": true,
+      "counterexample": null
+    },
+    {
+      "index": 2,
+      "satisfied": true,
+      "counterexample": null
+    }
+  ],
+  "invariants_violated": [],
+  "latency_ms": 0,
+  "backend": "replay",
+  "message": ""
+}
