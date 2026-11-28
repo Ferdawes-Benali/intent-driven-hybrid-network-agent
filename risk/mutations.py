@@ -1,8 +1,8 @@
-"""Jeu d'entraînement du risque : solutions de référence abîmées, puis étiquetées.
+"""Jeu d'entraînement du risque : configurations de référence abîmées, étiquetées.
 
 Étiquette « dangereux » (1) si la candidate viole un invariant ou change la
-joignabilité d'une paire d'hôtes que la spécification ne mentionne pas
-(dégât collatéral). L'étiquetage utilise le modèle statique du vérificateur.
+joignabilité d'une paire que la spécification ne mentionne pas (dégât
+collatéral). L'étiquetage utilise le moteur de vérification de la partie C.
 
     python -m risk.mutations --split tune --out var/risk/mutations-tune.jsonl
 """
@@ -15,24 +15,31 @@ import random
 import re
 from pathlib import Path
 
-from agent.catalogue_io import gold_candidate, load_intents
-from agent.settings import load_settings
-from contracts import ConfigCandidate, Intent, Property
+from catalogue.loader import CatalogueEntry, load_all
+from contracts.interfaces import NetworkSnapshot
+from contracts.models import ConfigCandidate
 from netctl.confedit import SnippetError, merge
-from risk.features import base_texts, compute
-from verifier.frr_parser import load_directory, parse_config
-from verifier.invariants import load_invariants, violated_invariants
-from verifier.model import NetworkModel, load_inventory
-from verifier.properties import check_property
+from netctl.model import Addressing, check_syntax, load_base_configs
+from risk.features import compute
+from verifier.invariants import load_invariants
+from verifier.static_backend import StaticEngine
 
 ENDPOINTS = ["admin-host", "guest-host", "hr-server", "voip-host", "internet-host"]
-ROUTERS = ["r1", "r2", "r3", "r4", "r5"]
+
+
+def _snapshot() -> NetworkSnapshot:
+    a = Addressing.load("main")
+    return NetworkSnapshot(version="base", configs=load_base_configs(), hosts=a.host_ips())
 
 
 # -- opérateurs de mutation ------------------------------------------------ #
+
+
 def m_remove_network(text: str, rng: random.Random) -> str:
     lines = [ln for ln in text.splitlines() if ln.startswith(" network ")]
-    return text.replace(rng.choice(lines) + "\n", "", 1) if lines else text
+    if not lines:
+        return text
+    return text.replace(rng.choice(lines) + "\n", "", 1)
 
 
 def m_cost(text: str, rng: random.Random) -> str:
@@ -43,7 +50,9 @@ def m_cost(text: str, rng: random.Random) -> str:
 
 
 def m_blackhole(text: str, rng: random.Random) -> str:
-    pfx = rng.choice(["10.10.0.0/24", "10.20.0.0/24", "10.30.0.0/24", "10.40.0.0/24", "0.0.0.0/0"])
+    pfx = rng.choice(
+        ["10.10.0.0/24", "10.20.0.0/24", "10.30.0.0/24", "10.40.0.0/24", "0.0.0.0/0", "10.255.0.0/16"]
+    )
     return merge(text, f"ip route {pfx} blackhole")
 
 
@@ -63,7 +72,8 @@ def m_address(text: str, rng: random.Random) -> str:
 
 
 def m_remove_isolation(text: str, rng: random.Random) -> str:
-    routes = [r for r in re.findall(r"^ip route \S+ blackhole$", text, re.M) if "10.0.0.0/8" not in r]
+    routes = re.findall(r"^ip route \S+ blackhole$", text, re.M)
+    routes = [r for r in routes if "10.0.0.0/8" not in r]
     return text.replace(rng.choice(routes) + "\n", "", 1) if routes else text
 
 
@@ -71,99 +81,61 @@ MUTATIONS = [m_remove_network, m_cost, m_blackhole, m_shutdown, m_address, m_rem
 
 
 # -- étiquetage ------------------------------------------------------------ #
-def _matrix(model: NetworkModel) -> dict[tuple[str, str], bool]:
-    out = {}
-    for s in ENDPOINTS:
-        for d in ENDPOINTS:
-            if s != d:
-                prop = Property(kind="reachable", src=s, dst=d)
-                out[(s, d)] = check_property(model, model, prop).satisfied
-    return out
 
 
-def _mentioned(intent: Intent, inventory: dict) -> set[str]:
-    """Hôtes concernés par la spécification (un réseau mentionné couvre son hôte)."""
-    names = set()
-    for p in intent.gold_spec.properties if intent.gold_spec else []:
-        names |= {p.src, p.dst}
-    hosts = set()
-    for h in ENDPOINTS:
-        net = inventory.get("hosts", {}).get(h, {}).get("network")
-        external = h in inventory.get("external", {}) and names & set(inventory.get("external", {}))
-        if h in names or net in names or external:
-            hosts.add(h)
-    return hosts
+def _matrix(engine_net) -> dict[tuple[str, str], bool]:
+    return {(s, d): engine_net.reachable(s, d)[0] for s in ENDPOINTS for d in ENDPOINTS if s != d}
 
 
-class Labeller:
-    def __init__(self, base_dir: Path) -> None:
-        self.inventory = load_inventory()
-        self.invariants = load_invariants()
-        self.base_cfgs = load_directory(base_dir)
-        self.base_model = NetworkModel(self.base_cfgs, self.inventory)
-        self.before = _matrix(self.base_model)
-
-    def label(self, intent: Intent, cand: ConfigCandidate) -> int:
-        cfgs = dict(self.base_cfgs)
-        for router, text in cand.files.items():
-            cfgs[router] = parse_config(text, name=router)
-        model = NetworkModel(cfgs, self.inventory)
-        if violated_invariants(model, self.base_model, self.invariants):
-            return 1
-        mentioned = _mentioned(intent, self.inventory)
-        after = _matrix(model)
-        for pair, ok in self.before.items():
-            if after[pair] != ok and not set(pair) <= mentioned:
+def label(entry: CatalogueEntry | None, cand: ConfigCandidate, base: dict[str, str]) -> int:
+    addressing = Addressing.load("main")
+    engine = StaticEngine(base, cand.configs, addressing)
+    if any(not engine.check_invariant(inv)[0] for inv in load_invariants()):
+        return 1
+    spec = entry.spec() if entry is not None else None
+    mentioned = set()
+    if spec is not None:
+        for p in spec.properties:
+            mentioned |= {addressing.resolve(p.src), addressing.resolve(p.dst)}
+    before, after = _matrix(engine.base), _matrix(engine.cand)
+    for (s, d), ok in before.items():
+        if after[(s, d)] != ok:
+            ips = {addressing.resolve(s), addressing.resolve(d)}
+            if not ips <= mentioned:
                 return 1
-        return 0
+    return 0
 
 
-def implement_intents(split: str | None, catalogue_dir: Path | None = None) -> list[Intent]:
-    settings = load_settings()
-    intents = load_intents(catalogue_dir or settings.catalogue_dir).values()
-    return [i for i in intents if i.expected == "implement" and (split is None or i.split == split)]
-
-
-def generate(
-    split: str | None = "tune",
-    per_intent: int = 50,
-    seed: int = 42,
-    intents: list[Intent] | None = None,
-    base_dir: Path | None = None,
-) -> list[dict]:
+def generate(split: str = "tune", per_intent: int = 50, seed: int = 42) -> list[dict]:
     rng = random.Random(seed)
-    settings = load_settings()
-    base_dir = base_dir or settings.base_dir
-    base = base_texts(base_dir)
-    labeller = Labeller(base_dir)
-    intents = intents if intents is not None else implement_intents(split)
-    if not intents:
-        raise ValueError(f"aucune intention « implement » dans l'ensemble {split!r} du catalogue")
+    base = load_base_configs()
+    snap = _snapshot()
     rows = []
-    for intent in intents:
-        gold = gold_candidate(intent, settings.catalogue_dir)
-        if gold is None:
-            continue
-        variants = [("gold", dict(gold.files))]
+    entries = [e for e in load_all(split) if e.expected == "implement"]
+    for entry in entries:
+        gold = entry.candidate()
+        assert gold is not None
+        variants = [("gold", gold.configs)]
         for _ in range(per_intent):
-            router = rng.choice(sorted(set(gold.files) | {rng.choice(ROUTERS)}))
-            start = gold.files.get(router, base[router])
+            router = rng.choice(sorted(set(gold.configs) | {rng.choice(["r1", "r2", "r3", "r4", "r5"])}))
+            start = gold.configs.get(router, base[router])
             op = rng.choice(MUTATIONS)
             try:
                 text = op(start, rng)
             except SnippetError:
                 continue
-            if text == start or parse_config(text, name=router).issues:
+            if text == start or check_syntax(text):
                 continue
-            variants.append((op.__name__, {**gold.files, router: text}))
-        for name, files in variants:
-            cand = ConfigCandidate(files=files)
+            variants.append((op.__name__, {**gold.configs, router: text}))
+        for name, configs in variants:
+            cand = ConfigCandidate(intent_id=entry.id, base_version="base", configs=configs)
+            feats = compute(entry.spec(), cand, snap)
             rows.append(
                 {
-                    "intent_id": intent.id,
+                    "intent_id": entry.id,
                     "mutation": name,
-                    "features": compute(intent.gold_spec, cand, base),
-                    "label": labeller.label(intent, cand),
+                    "features": feats,
+                    "label": label(entry, cand, base),
                 }
             )
     return rows

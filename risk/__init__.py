@@ -1,6 +1,6 @@
-"""Partie D — prédiction du risque d'un changement et choix du mode de déploiement.
+"""Prédicteur de risque : niveau de prudence de chaque changement (partie D)."""
 
-``RuleRisk`` (règles) et ``ModelRisk`` (modèle appris) ont la méthode
-``assess(spec, cand, report, snap=None) -> RiskAssessment`` attendue par
-l'orchestrateur (agent/adapters.py, AGENT_RISK=rules|model).
-"""
+from risk.gate import load_thresholds, mode_for
+from risk.rules import RulesRisk
+
+__all__ = ["RulesRisk", "load_thresholds", "mode_for"]
