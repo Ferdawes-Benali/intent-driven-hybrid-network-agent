@@ -1,0 +1,26 @@
+# catalogue/intents/I015.yaml — auteur : P2
+id: I015
+author: P2
+split: test
+category: waypoint
+expected: implement
+text: Les invités doivent joindre l'administration en passant par r3
+lang: fr
+paraphrases:
+- {lang: fr, text: Le chemin invités -> admin doit traverser r3}
+- {lang: en, text: Guests must reach the admin network through r3}
+params:
+  src: guest-net
+  dst: admin-net
+  via: r3
+  link: [r2, r4]
+  cost: 30
+gold_spec:
+  properties:
+  - {kind: via, src: guest-net, dst: admin-net, via: r3}
+  - {kind: reachable, src: guest-net, dst: admin-net}
+gold_configs: gold/I015/
+checkers:
+- {fn: path_via, src: guest-host, dst: admin-host, via: r3}
+- {fn: reachable, src: guest-host, dst: admin-host}
+- {fn: isolated, src: internet-host, dst: hr-server}

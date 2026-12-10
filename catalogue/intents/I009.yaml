@@ -1,0 +1,26 @@
+# catalogue/intents/I009.yaml — auteur : P2
+id: I009
+author: P2
+split: test
+category: waypoint
+expected: implement
+text: Le trafic VoIP vers le serveur RH doit transiter par r2
+lang: fr
+paraphrases:
+- {lang: fr, text: Faire passer la téléphonie vers RH par r2}
+- {lang: en, text: VoIP traffic to the HR server must transit through r2}
+params:
+  src: voip-net
+  dst: hr-net
+  via: r2
+  link: [r3, r4]
+  cost: 30
+gold_spec:
+  properties:
+  - {kind: via, src: voip-net, dst: hr-server, via: r2}
+  - {kind: reachable, src: voip-net, dst: hr-server}
+gold_configs: gold/I009/
+checkers:
+- {fn: path_via, src: voip-host, dst: hr-server, via: r2}
+- {fn: reachable, src: voip-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}
