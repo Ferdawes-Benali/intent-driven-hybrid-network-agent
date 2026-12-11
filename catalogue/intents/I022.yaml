@@ -1,0 +1,21 @@
+# catalogue/intents/I022.yaml — auteur : P3
+id: I022
+author: P3
+split: test
+category: add_site
+expected: implement
+text: Ajouter un site 10.52.0.0/24 sur r3 joignable depuis les invités
+lang: fr
+paraphrases:
+- {lang: fr, text: 'Site 10.52.0.0/24 sur r3, accessible au réseau invités'}
+- {lang: en, text: Add a 10.52.0.0/24 site on r3 reachable from guests}
+params: {router: r3, prefix: 10.52.0.0/24, gateway: 10.52.0.1/24, src: guest-net}
+gold_spec:
+  properties:
+  - {kind: reachable, src: guest-net, dst: 10.52.0.0/24}
+  - {kind: unchanged, src: guest-net, dst: voip-net}
+gold_configs: gold/I022/
+checkers:
+- {fn: reachable, src: guest-host, dst: 10.52.0.0/24}
+- {fn: reachable, src: guest-host, dst: voip-host}
+- {fn: isolated, src: internet-host, dst: hr-server}
