@@ -1,0 +1,11 @@
+# Sélection des modules (plan §9.1) : aucun changement de code pour basculer.
+# Valeurs par défaut sûres pour la CI (aucun service externe requis).
+translator: gold      # gold | llm | classic
+verifier: static      # static | batfish | replay | always_pass
+risk: rules           # rules | model
+detector: threshold   # threshold | iforest
+netctl: fake          # fake | lab   (variable LAB_TARGET)
+llm:
+  samples: 1          # > 1 : cohérence par échantillonnage (features.self_consistency)
+  rag: false
+max_attempts: 3       # boucle de correction par contre-exemples
