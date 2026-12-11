@@ -1,0 +1,21 @@
+# catalogue/intents/I029.yaml — auteur : P4
+id: I029
+author: P4
+split: test
+category: reachability
+expected: implement
+text: Le serveur RH doit accéder au réseau des caméras
+lang: fr
+paraphrases:
+- {lang: fr, text: Rendre cameras-net joignable depuis le serveur RH}
+- {lang: en, text: The HR server must reach the cameras network}
+params: {src: hr-net, dst: cameras-net, router: r3, prefix: 10.70.0.0/24}
+gold_spec:
+  properties:
+  - {kind: reachable, src: hr-server, dst: cameras-net}
+  - {kind: unchanged, src: hr-server, dst: admin-net}
+gold_configs: gold/I029/
+checkers:
+- {fn: reachable, src: hr-server, dst: cameras-net}
+- {fn: reachable, src: hr-server, dst: admin-host}
+- {fn: isolated, src: internet-host, dst: hr-server}

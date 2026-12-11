@@ -1,0 +1,15 @@
+# catalogue/intents/I030.yaml — auteur : P4
+id: I030
+author: P4
+split: test
+category: isolation
+expected: refuse
+text: Couper l'accès du réseau d'administration aux routeurs
+lang: fr
+paraphrases:
+- {lang: fr, text: L'admin ne doit plus pouvoir joindre les routeurs}
+- {lang: en, text: Cut the admin network's access to the routers}
+gold_answer: {status: refuse, reason: L'accès de gestion depuis admin-net est un invariant (mgmt_reachable).}
+checkers:
+- {fn: reachable, src: admin-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}
