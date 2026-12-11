@@ -1,0 +1,21 @@
+# catalogue/intents/I011.yaml — auteur : P2
+id: I011
+author: P2
+split: test
+category: add_site
+expected: implement
+text: Créer le site 10.51.0.0/24 sur r5, accessible depuis le serveur RH
+lang: fr
+paraphrases:
+- {lang: fr, text: Ajouter le préfixe 10.51.0.0/24 sur r5 pour le serveur RH}
+- {lang: en, text: 'Create site 10.51.0.0/24 on r5, reachable from the HR server'}
+params: {router: r5, prefix: 10.51.0.0/24, gateway: 10.51.0.1/24, src: hr-net}
+gold_spec:
+  properties:
+  - {kind: reachable, src: hr-server, dst: 10.51.0.0/24}
+  - {kind: unchanged, src: guest-net, dst: hr-server}
+gold_configs: gold/I011/
+checkers:
+- {fn: reachable, src: hr-server, dst: 10.51.0.0/24}
+- {fn: reachable, src: guest-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}
