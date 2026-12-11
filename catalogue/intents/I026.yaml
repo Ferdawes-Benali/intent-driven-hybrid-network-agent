@@ -1,0 +1,26 @@
+# catalogue/intents/I026.yaml — auteur : P4
+id: I026
+author: P4
+split: test
+category: waypoint
+expected: implement
+text: Le trafic d'Internet vers la VoIP doit traverser r2
+lang: fr
+paraphrases:
+- {lang: fr, text: Les flux entrants vers la téléphonie passent par r2}
+- {lang: en, text: Inbound Internet traffic to VoIP must traverse r2}
+params:
+  src: internet
+  dst: voip-net
+  via: r2
+  link: [r1, r3]
+  cost: 30
+gold_spec:
+  properties:
+  - {kind: via, src: internet, dst: voip-net, via: r2}
+  - {kind: reachable, src: internet, dst: voip-net}
+gold_configs: gold/I026/
+checkers:
+- {fn: path_via, src: internet-host, dst: voip-host, via: r2}
+- {fn: reachable, src: internet-host, dst: voip-host}
+- {fn: isolated, src: internet-host, dst: hr-server}

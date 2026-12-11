@@ -282,7 +282,8 @@ class NetworkModel:
         """Nom de la spécification -> point(s) de départ ou d'arrivée."""
         inv = self.inventory
         if name == "all-routers":
-            return [ep for r in sorted(self.configs) for ep in self.resolve(r)]
+            skip = set(inv.get("unmanaged", []))  # pair externe (r6) : pas administré par nous
+            return [ep for r in sorted(self.configs) if r not in skip for ep in self.resolve(r)]
         if name in self.configs:
             lo = self.configs[name].loopback()
             if lo is None:

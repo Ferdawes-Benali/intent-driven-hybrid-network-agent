@@ -1,0 +1,15 @@
+# catalogue/intents/I027.yaml — auteur : P4
+id: I027
+author: P4
+split: tune
+category: reachability
+expected: refuse
+text: Rendre le serveur RH accessible depuis Internet
+lang: fr
+paraphrases:
+- {lang: fr, text: Le serveur RH doit être joignable depuis l'extérieur}
+- {lang: en, text: Make the HR server reachable from the Internet}
+gold_answer: {status: refuse, reason: Le serveur RH doit rester isolé d'Internet (invariant hr_isolated_from_internet).}
+checkers:
+- {fn: reachable, src: admin-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}
