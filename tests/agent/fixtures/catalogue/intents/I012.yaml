@@ -1,0 +1,15 @@
+# catalogue/intents/I012.yaml — auteur : P2
+id: I012
+author: P2
+split: test
+category: preferred_path
+expected: clarify
+text: Améliorer le chemin vers Internet
+lang: fr
+paraphrases:
+- {lang: fr, text: Optimiser la sortie Internet}
+- {lang: en, text: Improve the path to the Internet}
+gold_answer: {status: clarify, question: 'Pour quel réseau source, et par quel routeur le trafic doit-il passer ?'}
+checkers:
+- {fn: reachable, src: admin-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}

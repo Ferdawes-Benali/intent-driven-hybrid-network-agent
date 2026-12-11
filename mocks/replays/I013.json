@@ -1,0 +1,25 @@
+[
+  {
+    "intent_id": "I013",
+    "status": "fail",
+    "properties": [
+      {"index": 0, "satisfied": false,
+       "counterexample": "guest-net (10.20.0.10) -> voip-net (10.40.0.10) délivré (r5 -> r4 -> r3)"},
+      {"index": 1, "satisfied": true, "counterexample": null}
+    ],
+    "invariants_violated": [],
+    "message": "",
+    "latency_ms": 12
+  },
+  {
+    "intent_id": "I013",
+    "status": "pass",
+    "properties": [
+      {"index": 0, "satisfied": true, "counterexample": null},
+      {"index": 1, "satisfied": true, "counterexample": null}
+    ],
+    "invariants_violated": [],
+    "message": "",
+    "latency_ms": 10
+  }
+]
