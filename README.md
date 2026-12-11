@@ -1,8 +1,6 @@
-# Projet 13 — Agent hybride de réseau piloté par l'intention
+# Agent hybride de réseau piloté par l'intention
 
 RT4 « Réseau haut débit », INSAT, 2026/2027 — encadrant : M. Kamel Karoui.
-Équipe : Zemni Rihab (partie A), Elabed Mariem (partie B), Ben Mabrouk Malek
-(partie C), Benali Ferdawes (partie D, gestion du dépôt et de la CI).
 
 Un opérateur écrit ce qu'il veut en langage naturel ; l'agent le traduit en
 spécification formelle et en diff FRRouting (LLM local), prouve le diff
