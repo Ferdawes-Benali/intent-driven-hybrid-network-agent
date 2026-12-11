@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projet 13 — Démonstration de l'agent</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">P13</span>
+    <div>
+      <div class="title">Agent réseau piloté par l'intention</div>
+      <div class="subtitle">Démonstration — traduire, prouver, tester, déployer, annuler</div>
+    </div>
+  </div>
+  <div class="mode" id="modeBadge" title="Réseau utilisé par l'agent">Réseau simulé</div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="run" role="tab">Exécuter une intention</button>
+  <button class="tab" data-tab="scenarios" role="tab">Scénarios</button>
+  <button class="tab" data-tab="checks" role="tab">Tests et sécurité</button>
+  <button class="tab" data-tab="results" role="tab">Résultats</button>
+</nav>
+
+<main>
+<!-- ============================== EXÉCUTER ============================== -->
+<section class="panel active" id="tab-run">
+  <aside class="side">
+    <div class="field">
+      <label for="intentSelect">Intention</label>
+      <select id="intentSelect"></select>
+    </div>
+    <blockquote class="intent-text" id="intentText">…</blockquote>
+    <div class="tags" id="intentTags"></div>
+
+    <div class="field">
+      <label>Formulation</label>
+      <div id="variants" class="variants"></div>
+    </div>
+
+    <div class="field">
+      <label>Méthode</label>
+      <div class="seg" id="armSeg">
+        <button data-arm="classic">Classique</button>
+        <button data-arm="ai_only">IA seule</button>
+        <button data-arm="hybrid" class="on">Hybride</button>
+      </div>
+      <p class="hint" id="armHint"></p>
+    </div>
+
+    <div class="field" id="ablationField">
+      <label>Désactiver un garde-fou (ablation)</label>
+      <div class="checks">
+        <label><input type="checkbox" value="no_verify"> Sans vérification formelle</label>
+        <label><input type="checkbox" value="no_twin"> Sans jumeau numérique</label>
+        <label><input type="checkbox" value="no_waves"> Sans déploiement par vagues</label>
+        <label><input type="checkbox" value="no_risk"> Sans prédicteur de risque</label>
+        <label><input type="checkbox" value="no_reform"> Sans reformulation</label>
+      </div>
+    </div>
+
+    <details class="field adv">
+      <summary>Paramètres avancés</summary>
+      <label for="translator">Traducteur</label>
+      <select id="translator">
+        <option value="">Configuration du dépôt (référence)</option>
+        <option value="gold">Référence (réponses du catalogue)</option>
+        <option value="llm-naive">LLM complet + modèle simulé imparfait</option>
+        <option value="llm-gold">LLM complet + modèle simulé parfait</option>
+        <option value="llm">LLM réel (Ollama, à démarrer)</option>
+      </select>
+      <label for="verifier">Vérificateur</label>
+      <select id="verifier">
+        <option value="">Configuration du dépôt (statique)</option>
+        <option value="static">Statique (modèle du réseau)</option>
+        <option value="replay">Rejoué : 1er essai échoue (boucle de correction)</option>
+        <option value="batfish">Batfish (service à démarrer)</option>
+        <option value="always_pass">Toujours vrai (contrôle)</option>
+      </select>
+      <label for="risk">Prédicteur de risque</label>
+      <select id="risk">
+        <option value="">Configuration du dépôt (règles)</option>
+        <option value="rules">Règles</option>
+        <option value="model">Modèle appris</option>
+      </select>
+      <label for="detector">Détecteur d'anomalies</label>
+      <select id="detector">
+        <option value="">Configuration du dépôt (seuils)</option>
+        <option value="threshold">Seuils</option>
+        <option value="iforest">Isolation Forest</option>
+      </select>
+      <label for="seed">Graine</label>
+      <input id="seed" type="number" value="0" min="0">
+    </details>
+
+    <button class="primary" id="runBtn">Lancer l'agent</button>
+  </aside>
+
+  <div class="content">
+    <ol class="pipeline" id="pipeline">
+      <li data-step="translate"><span class="dot"></span><b>Traduire</b><small>—</small></li>
+      <li data-step="verify"><span class="dot"></span><b>Prouver</b><small>—</small></li>
+      <li data-step="risk"><span class="dot"></span><b>Évaluer le risque</b><small>—</small></li>
+      <li data-step="twin"><span class="dot"></span><b>Tester sur le jumeau</b><small>—</small></li>
+      <li data-step="deploy"><span class="dot"></span><b>Déployer</b><small>—</small></li>
+    </ol>
+
+    <div class="verdict idle" id="verdict">Choisissez une intention, puis « Lancer l'agent ».</div>
+
+    <div class="grid" id="runCards" hidden>
+      <article class="card">
+        <h3>Spécification vérifiable</h3>
+        <div id="specBox"></div>
+      </article>
+      <article class="card">
+        <h3>Topologie et routeurs modifiés</h3>
+        <div id="topoBox"></div>
+      </article>
+      <article class="card wide">
+        <h3>Configuration proposée</h3>
+        <div id="diffBox"></div>
+      </article>
+      <article class="card">
+        <h3>Risque du changement</h3>
+        <div id="riskBox"></div>
+      </article>
+      <article class="card">
+        <h3>Déploiement</h3>
+        <div id="deployBox"></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== SCÉNARIOS ============================= -->
+<section class="panel" id="tab-scenarios">
+  <div class="cards3">
+    <article class="card">
+      <h3>Démonstration en 3 intentions</h3>
+      <p class="muted">Une isolation, un passage obligé par r3, et une demande dangereuse que l'agent doit refuser.</p>
+      <button class="primary" id="demoBtn">Lancer la démonstration</button>
+      <div id="demoBox" class="out"></div>
+    </article>
+    <article class="card">
+      <h3>Preuve et contre-exemple</h3>
+      <p class="muted">La spécification est vérifiée sur le réseau d'origine (elle doit échouer, avec un contre-exemple), puis avec la configuration proposée.</p>
+      <div class="row">
+        <select id="ceIntent"></select>
+        <button class="primary" id="ceBtn">Vérifier</button>
+      </div>
+      <div id="ceBox" class="out"></div>
+    </article>
+    <article class="card">
+      <h3>Retour arrière automatique</h3>
+      <p class="muted">On déploie volontairement une configuration cassée : le routeur ne publie plus ses liens dans OSPF. La surveillance doit l'arrêter.</p>
+      <div class="row">
+        <select id="rbRouter"><option>r4</option><option>r2</option><option>r3</option><option>r5</option></select>
+        <button class="primary" id="rbBtn">Déployer la configuration cassée</button>
+      </div>
+      <div id="rbBox" class="out"></div>
+    </article>
+  </div>
+</section>
+
+<!-- ============================ TESTS ET SÉCURITÉ ======================== -->
+<section class="panel" id="tab-checks">
+  <div class="cards4">
+    <article class="card cmd" data-cmd="tests">
+      <h3>Tests automatiques</h3><p class="muted">Style du code puis tous les tests (comme la CI). ≈ 1 min.</p>
+      <code>make lint test</code><button class="primary">Lancer</button><div class="key"></div>
+    </article>
+    <article class="card cmd" data-cmd="catalogue">
+      <h3>Catalogue</h3><p class="muted">Valide les 30 intentions et leurs solutions de référence.</p>
+      <code>make catalogue</code><button class="primary">Lancer</button><div class="key"></div>
+    </article>
+    <article class="card cmd" data-cmd="attacks">
+      <h3>Attaques</h3><p class="muted">Intentions malveillantes et instructions cachées, avec et sans défenses.</p>
+      <code>make attacks</code><button class="primary">Lancer</button><div class="key"></div>
+    </article>
+    <article class="card cmd" data-cmd="risk">
+      <h3>Prédicteur de risque</h3><p class="muted">Entraînement sur l'ensemble de réglage, évaluation sur l'ensemble de test.</p>
+      <code>make risk-train</code><button class="primary">Lancer</button><div class="key"></div>
+    </article>
+  </div>
+  <article class="card">
+    <h3>Sortie de la commande <span id="cmdName" class="muted"></span></h3>
+    <pre class="console" id="console">Aucune commande lancée.</pre>
+  </article>
+</section>
+
+<!-- ================================ RÉSULTATS ============================= -->
+<section class="panel" id="tab-results">
+  <article class="card">
+    <div class="row between">
+      <h3>Campagne d'évaluation</h3>
+      <select id="campaignSelect"></select>
+    </div>
+    <p class="muted">Taux et intervalles de confiance à 95 % (bootstrap). Mesures en simulation.</p>
+    <div id="resultsTable"></div>
+  </article>
+  <div class="figs" id="figs"></div>
+</section>
+</main>
+
+<div class="busy" id="busy" hidden><div class="spinner"></div><span id="busyText">L'agent travaille…</span></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
