@@ -1,0 +1,21 @@
+# catalogue/intents/I025.yaml — auteur : P4
+id: I025
+author: P4
+split: test
+category: reachability
+expected: implement
+text: Rendre le réseau du laboratoire joignable depuis la téléphonie
+lang: fr
+paraphrases:
+- {lang: fr, text: La VoIP doit pouvoir atteindre lab-net}
+- {lang: en, text: Make the lab network reachable from the VoIP network}
+params: {src: voip-net, dst: lab-net, router: r2, prefix: 10.80.0.0/24}
+gold_spec:
+  properties:
+  - {kind: reachable, src: voip-net, dst: lab-net}
+  - {kind: unchanged, src: admin-net, dst: voip-net}
+gold_configs: gold/I025/
+checkers:
+- {fn: reachable, src: voip-host, dst: lab-net}
+- {fn: reachable, src: admin-host, dst: voip-host}
+- {fn: isolated, src: internet-host, dst: hr-server}

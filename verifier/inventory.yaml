@@ -1,0 +1,24 @@
+# verifier/inventory.yaml — noms utilisés dans les spécifications -> adresses.
+# Repris des solutions de référence du catalogue (descriptions d'interfaces).
+# À aligner sur docs/addressing.md dès que la partie A le publie.
+networks:
+  admin-net: {prefix: 10.10.0.0/24, router: r2}
+  guest-net: {prefix: 10.20.0.0/24, router: r5}
+  hr-net:    {prefix: 10.30.0.0/24, router: r4}
+  voip-net:  {prefix: 10.40.0.0/24, router: r3}
+  lab-net:   {prefix: 10.80.0.0/24, router: r2}
+  printers-net: {prefix: 10.60.0.0/24, router: r5}
+  cameras-net:  {prefix: 10.70.0.0/24, router: r3}
+hosts:
+  admin-host:    {address: 10.10.0.10, network: admin-net}
+  guest-host:    {address: 10.20.0.10, network: guest-net}
+  hr-server:     {address: 10.30.0.10, network: hr-net}
+  voip-host:     {address: 10.40.0.10, network: voip-net}
+# Routeurs présents dans lab/configs/base mais hors de notre administration
+# (r6 = pair BGP du fournisseur) : exclus de « all-routers ».
+unmanaged: [r6]
+# Internet : derrière le pair BGP externe de r1 (r6). Le trafic qui en vient
+# entre par r1 ; le trafic qui y va sort par r1.
+external:
+  internet:      {router: r1, peer: 192.0.2.2, sample: 203.0.113.10}
+  internet-host: {router: r1, peer: 192.0.2.2, sample: 203.0.113.10}

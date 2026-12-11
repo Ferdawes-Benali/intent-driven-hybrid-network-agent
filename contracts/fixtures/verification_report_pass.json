@@ -1,0 +1,25 @@
+{
+  "intent_id": "I017",
+  "status": "pass",
+  "properties": [
+    {
+      "index": 0,
+      "satisfied": true,
+      "counterexample": null
+    },
+    {
+      "index": 1,
+      "satisfied": true,
+      "counterexample": null
+    },
+    {
+      "index": 2,
+      "satisfied": true,
+      "counterexample": null
+    }
+  ],
+  "invariants_violated": [],
+  "latency_ms": 35,
+  "backend": "static",
+  "message": ""
+}

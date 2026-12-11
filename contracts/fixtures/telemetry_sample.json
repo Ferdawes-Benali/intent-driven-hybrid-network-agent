@@ -1,0 +1,10 @@
+{
+  "ts": 1795774440.0,
+  "target": "prod",
+  "metrics": {
+    "loss:guest-host>hr-server": 0.0,
+    "rtt_ms:guest-host>hr-server": 2.1,
+    "ospf_nbrs:r2": 3.0,
+    "bgp_up:r1": 1.0
+  }
+}

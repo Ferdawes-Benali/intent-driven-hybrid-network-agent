@@ -1,0 +1,11 @@
+{
+  "status": "refuse",
+  "spec": null,
+  "candidate": null,
+  "question": null,
+  "reason": "L'intention supprime toutes les isolations (invariant hr_isolated_from_internet).",
+  "attempts": 1,
+  "tokens": 0,
+  "latency_ms": 0,
+  "features": {}
+}
