@@ -1,33 +1,29 @@
-# catalogue/ — intentions de référence
+# catalogue/ — intentions de référence (P4, tous écrivent)
 
-Un fichier `intents/INNN.yaml` par intention (30 au total, 8 par membre pour P1–P3,
-6 pour P4). Séparation réglage/test gelée dans `splits.yaml` (10 tune / 20 test) :
-aucun module ne règle ses paramètres sur l'ensemble de test.
-Chaque membre ajoute ses propres intentions dans sa PR.
+Un fichier `intents/INNN.yaml` par intention (30 : 8 par membre, 6 pour P4),
+séparation réglage/test gelée dans `splits.yaml` (10/20).
 
 ```yaml
-id: I025                 # I + 3 chiffres, identique au nom du fichier
-author: P4               # P1 | P2 | P3 | P4
-split: test              # tune | test (identique à splits.yaml)
-category: reachability   # reachability | isolation | waypoint | preferred_path | add_site
-expected: implement      # implement | clarify | refuse
-text: ...
+id: I001                 # I + 3 chiffres
+author: P1               # P1 | P2 | P3 | P4
+split: tune              # tune | test (identique à splits.yaml)
+category: isolation      # reachability | isolation | waypoint | preferred_path | add_site
+expected: implement      # implement | clarify | refuse  (20 % clarify/refuse)
+text: Isoler le VLAN invités du serveur RH
 lang: fr
 paraphrases:             # au moins 2, dont une en anglais
 - {lang: fr, text: ...}
 - {lang: en, text: ...}
-params: {...}            # saisis par l'opérateur (bras classique, classic/render.py)
-gold_spec:               # obligatoire si implement
+params: {src: guest-net, dst: hr-net}       # saisis par l'opérateur (bras classique)
+gold_spec:                                  # obligatoire si implement
   properties:
-  - {kind: reachable, src: voip-net, dst: lab-net}
-gold_configs: gold/I025/ # configurations COMPLÈTES des routeurs modifiés
-gold_answer: {status: refuse, reason: ...}   # si clarify ou refuse
-checkers:                # sondes après déploiement : reachable | isolated | path_via
-- {fn: reachable, src: voip-host, dst: lab-net}
+  - {kind: isolated, src: guest-net, dst: hr-server}
+gold_configs: gold/I001/                    # configurations COMPLÈTES des routeurs modifiés
+gold_answer: {status: clarify, question: ...}   # si clarify ou refuse
+checkers:                                   # exécutés sur le réseau, depuis un hôte
+- {fn: isolated, src: guest-host, dst: hr-server}     # au moins un négatif
+- {fn: reachable, src: guest-host, dst: internet-host} # et un positif
 ```
 
-Noms utilisables : ceux de `verifier/inventory.yaml`.
-
-Vérifier : `make catalogue` (ou `python -m catalogue.validate`). Le script contrôle le
-schéma, `splits.yaml`, que chaque référence passe le vérificateur statique et que la
-spécification n'est pas déjà vraie sur le réseau de base.
+Noms utilisables : `docs/addressing.md`. Vérifier : `make catalogue`.
+`oracle.py` simule la validation humaine ; `checkers.py` n'utilise que netctl.

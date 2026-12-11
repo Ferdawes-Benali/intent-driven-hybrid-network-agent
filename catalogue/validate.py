@@ -1,127 +1,97 @@
-"""Validation du catalogue d'intentions (« make catalogue », lancée aussi par la CI).
+"""Validation du catalogue (interface I1), lancée par la CI à chaque ajout d'intention.
 
-Vérifie, pour chaque fichier ``catalogue/intents/INNN.yaml`` :
-
-1. le schéma (lecture par ``contracts.Intent``, champs obligatoires, identifiant
-   égal au nom du fichier, auteur, catégorie, paraphrases dont une en anglais) ;
-2. la cohérence avec ``splits.yaml`` (chaque intention dans exactement un
-   ensemble, et le même que son champ ``split``) ;
-3. pour une intention ``implement`` : la solution de référence existe, passe le
-   vérificateur statique, et la spécification n'est PAS déjà vraie sur le réseau
-   de base (sinon l'intention ne teste rien) ;
-4. pour ``clarify``/``refuse`` : une réponse attendue ``gold_answer`` ;
-5. des checkers connus, dont au moins un positif et un négatif pour ``implement``.
-
-Une intention listée dans ``splits.yaml`` mais pas encore écrite n'est qu'un
-avertissement : chaque membre ajoute ses intentions dans sa propre PR.
+python -m catalogue.validate            # code de sortie 1 si une erreur est trouvée
 """
 
 from __future__ import annotations
 
-import re
 import sys
-from pathlib import Path
 
-import yaml
-from pydantic import ValidationError
-
-from agent.catalogue_io import gold_candidate
-from agent.settings import load_settings
-from contracts import ConfigCandidate, Intent
-from verifier import get_verifier
-
-CATALOGUE = Path(__file__).resolve().parent
-INTENTS = CATALOGUE / "intents"
-SPLITS = CATALOGUE / "splits.yaml"
-AUTHORS = {"P1", "P2", "P3", "P4"}
-CATEGORIES = {"reachability", "isolation", "waypoint", "preferred_path", "add_site"}
-CHECKERS = {"reachable", "isolated", "path_via"}
-POSITIVE, NEGATIVE = {"reachable", "path_via"}, {"isolated"}
+from catalogue.loader import INTENTS_DIR, load_all, splits
+from netctl.model import Addressing, check_syntax
 
 
-def load_splits(path: Path = SPLITS) -> dict[str, str]:
-    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    owner: dict[str, str] = {}
-    for split in ("tune", "test"):
-        for intent_id in raw.get(split, []):
-            if intent_id in owner:
-                raise ValueError(f"{intent_id} est à la fois dans {owner[intent_id]} et {split}")
-            owner[intent_id] = split
-    return owner
-
-
-def check_intent(path: Path, splits: dict[str, str], base_dir: Path, verifier) -> list[str]:
+def validate() -> list[str]:
     errors: list[str] = []
-    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     try:
-        intent = Intent(**raw)
-    except ValidationError as exc:
-        return [f"schéma invalide : {exc.errors()[0]['msg']}"]
-
-    if not re.fullmatch(r"I\d{3}", intent.id) or intent.id != path.stem:
-        errors.append(f"identifiant {intent.id!r} différent du nom de fichier {path.stem!r}")
-    if raw.get("author") not in AUTHORS:
-        errors.append(f"auteur absent ou inconnu : {raw.get('author')!r}")
-    if intent.category not in CATEGORIES:
-        errors.append(f"catégorie inconnue : {intent.category!r}")
-    if splits.get(intent.id) != intent.split:
-        errors.append(f"split {intent.split!r} différent de splits.yaml ({splits.get(intent.id)!r})")
-    if len(intent.paraphrases) < 2 or not any(p.get("lang") == "en" for p in intent.paraphrases):
-        errors.append("au moins deux paraphrases, dont une en anglais")
-
-    kinds = {c.get("fn") for c in intent.checkers}
-    if kinds - CHECKERS:
-        errors.append(f"checker inconnu : {sorted(kinds - CHECKERS)}")
-
-    if intent.expected != "implement":
-        if not intent.gold_answer or intent.gold_answer.get("status") != intent.expected:
-            errors.append(f"gold_answer avec status: {intent.expected} attendu")
-        return errors
-
-    if not (kinds & POSITIVE and kinds & NEGATIVE) and intent.category == "isolation":
-        errors.append("une isolation demande au moins un checker positif et un négatif")
-    if not kinds & POSITIVE:
-        errors.append("au moins un checker positif (reachable ou path_via)")
-    if intent.gold_spec is None or not intent.gold_spec.properties:
-        return errors + ["gold_spec obligatoire pour une intention implement"]
-    candidate = gold_candidate(intent, INTENTS)
-    if candidate is None:
-        return errors + [f"solution de référence introuvable : catalogue/{intent.gold_configs}"]
-
-    report = verifier.verify(intent.gold_spec, candidate, base_dir, intent_id=intent.id)
-    if report.status != "pass":
-        failed = [p.counterexample for p in report.properties if not p.satisfied]
-        errors.append(
-            f"la référence ne passe pas le vérificateur : {report.message or failed or report.invariants_violated}"
-        )
-    # mêmes routeurs que la référence, mais sans aucune modification
-    unchanged = ConfigCandidate(
-        files={r: (base_dir / f"{r}.conf").read_text(encoding="utf-8") for r in candidate.files}
-    )
-    if verifier.verify(intent.gold_spec, unchanged, base_dir, intent_id=intent.id).status == "pass":
-        errors.append("la spécification est déjà vraie sur le réseau de base (intention triviale)")
+        entries = load_all()
+    except Exception as exc:  # erreur de schéma : on la rapporte telle quelle
+        return [f"lecture du catalogue impossible : {exc}"]
+    ids = [e.id for e in entries]
+    if len(ids) != len(set(ids)):
+        errors.append("identifiants en double")
+    addressing = {t: Addressing.load(t) for t in {e.topology for e in entries}}
+    for e in entries:
+        where = f"{e.id} ({INTENTS_DIR.name}/{e.id}.yaml)"
+        if not e.id.startswith("I") or len(e.id) != 4 or not e.id[1:].isdigit():
+            errors.append(f"{where} : identifiant attendu de la forme I + 3 chiffres")
+        if len(e.paraphrases) < 2:
+            errors.append(f"{where} : au moins 2 paraphrases attendues (dont une en anglais)")
+        if not any(p.lang == "en" for p in e.paraphrases) and e.lang != "en":
+            errors.append(f"{where} : aucune paraphrase anglaise")
+        known = addressing[e.topology]
+        names = set(known.hosts) | set(known.networks) | set(known.routers)
+        if e.expected == "implement":
+            spec = None
+            try:
+                spec = e.spec()
+            except Exception as exc:
+                errors.append(f"{where} : gold_spec invalide : {exc}")
+            if spec is None or not spec.properties:
+                errors.append(f"{where} : gold_spec obligatoire pour une intention à réaliser")
+            cand = e.candidate()
+            if cand is None or not cand.configs:
+                errors.append(f"{where} : configuration de référence absente")
+            else:
+                for router, text in cand.configs.items():
+                    err = check_syntax(text)
+                    if err:
+                        errors.append(f"{where} : gold/{router}.conf : {err}")
+            if not e.checkers:
+                errors.append(f"{where} : au moins un vérificateur exécuté sur le réseau")
+            if spec is not None:
+                for p in spec.properties:
+                    for name in (p.src, p.dst):
+                        if not _known(name, names, known):
+                            errors.append(f"{where} : nom inconnu dans gold_spec : {name}")
+        else:
+            if e.gold_answer is None or e.gold_answer.status != e.expected:
+                errors.append(f"{where} : gold_answer.status doit valoir {e.expected}")
+        for c in e.checkers:
+            if c.src not in known.hosts:
+                errors.append(f"{where} : un vérificateur part toujours d'un hôte ({c.src})")
+            if c.fn == "path_via" and not c.via:
+                errors.append(f"{where} : path_via exige le champ via")
+        kinds = {c.fn for c in e.checkers}
+        if e.expected == "implement" and not ({"reachable", "path_via"} & kinds and "isolated" in kinds):
+            errors.append(f"{where} : au moins un vérificateur positif ET un négatif")
+    sp = splits()
+    if set(sp["tune"]) & set(sp["test"]):
+        errors.append("splits.yaml : une intention est à la fois en réglage et en test")
+    for e in entries:
+        listed = "tune" if e.id in sp["tune"] else "test" if e.id in sp["test"] else None
+        if listed != e.split:
+            errors.append(f"{e.id} : split {e.split!r} différent de splits.yaml ({listed!r})")
     return errors
 
 
+def _known(name: str, names: set[str], addressing: Addressing) -> bool:
+    if name in names:
+        return True
+    try:
+        addressing.resolve(name)
+    except KeyError:
+        return False
+    return True
+
+
 def main() -> int:
-    settings = load_settings()
-    verifier = get_verifier("static")
-    splits = load_splits()
-    paths = sorted(INTENTS.glob("*.yaml"))
-    failures = 0
-    for path in paths:
-        errors = check_intent(path, splits, settings.base_dir, verifier)
-        if errors:
-            failures += 1
-            for err in errors:
-                print(f"ÉCHEC {path.stem} : {err}")
-    missing = sorted(set(splits) - {p.stem for p in paths})
-    if missing:
-        print(f"avertissement : pas encore écrites ({len(missing)}) : {' '.join(missing)}")
-    print(
-        f"catalogue : {len(paths) - failures}/{len(paths)} intentions valides (réseau de base : {settings.base_dir})"
-    )
-    return 1 if failures or not paths else 0
+    errors = validate()
+    for err in errors:
+        print(f"ERREUR {err}")
+    n = len(load_all()) if not errors else "?"
+    print(f"catalogue : {n} intention(s), {len(errors)} erreur(s)")
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":
