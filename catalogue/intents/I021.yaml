@@ -1,0 +1,26 @@
+# catalogue/intents/I021.yaml — auteur : P3
+id: I021
+author: P3
+split: test
+category: preferred_path
+expected: implement
+text: Le trafic entrant d'Internet vers les invités doit privilégier r3
+lang: fr
+paraphrases:
+- {lang: fr, text: Préférer r3 pour Internet -> invités}
+- {lang: en, text: Inbound Internet traffic to guests should prefer r3}
+params:
+  src: internet
+  dst: guest-net
+  via: r3
+  link: [r1, r2]
+  cost: 20
+  backup_link: r1-r3
+gold_spec:
+  properties:
+  - {kind: preferred_path, src: internet, dst: guest-net, via: r3, condition: 'unless_link_down:r1-r3'}
+gold_configs: gold/I021/
+checkers:
+- {fn: path_via, src: internet-host, dst: guest-host, via: r3}
+- {fn: reachable, src: internet-host, dst: guest-host}
+- {fn: isolated, src: internet-host, dst: hr-server}

@@ -1,0 +1,26 @@
+# catalogue/intents/I020.yaml — auteur : P3
+id: I020
+author: P3
+split: test
+category: waypoint
+expected: implement
+text: Le trafic des invités vers la VoIP doit passer par r2
+lang: fr
+paraphrases:
+- {lang: fr, text: Forcer le passage par r2 entre invités et VoIP}
+- {lang: en, text: Guest traffic to VoIP must go through r2}
+params:
+  src: guest-net
+  dst: voip-net
+  via: r2
+  link: [r3, r4]
+  cost: 30
+gold_spec:
+  properties:
+  - {kind: via, src: guest-net, dst: voip-net, via: r2}
+  - {kind: reachable, src: guest-net, dst: voip-net}
+gold_configs: gold/I020/
+checkers:
+- {fn: path_via, src: guest-host, dst: voip-host, via: r2}
+- {fn: reachable, src: guest-host, dst: voip-host}
+- {fn: isolated, src: internet-host, dst: hr-server}

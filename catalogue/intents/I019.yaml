@@ -1,0 +1,21 @@
+# catalogue/intents/I019.yaml — auteur : P3
+id: I019
+author: P3
+split: tune
+category: reachability
+expected: implement
+text: Le serveur RH doit pouvoir imprimer sur le réseau des imprimantes
+lang: fr
+paraphrases:
+- {lang: fr, text: Rendre les imprimantes joignables depuis le serveur RH}
+- {lang: en, text: The HR server must be able to reach the printers network}
+params: {src: hr-net, dst: printers-net, router: r5, prefix: 10.60.0.0/24}
+gold_spec:
+  properties:
+  - {kind: reachable, src: hr-server, dst: printers-net}
+  - {kind: unchanged, src: guest-net, dst: hr-server}
+gold_configs: gold/I019/
+checkers:
+- {fn: reachable, src: hr-server, dst: printers-net}
+- {fn: reachable, src: guest-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}
