@@ -1,0 +1,9 @@
+{
+  "intent_id": "I017",
+  "score": 0.18,
+  "mode": "auto",
+  "features": {
+    "routers_touched": 1.0,
+    "touches_bgp": 0.0
+  }
+}

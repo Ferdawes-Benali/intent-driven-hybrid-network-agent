@@ -1,0 +1,51 @@
+{
+  "status": "ok",
+  "spec": {
+    "intent_id": "I017",
+    "properties": [
+      {
+        "kind": "isolated",
+        "src": "guest-net",
+        "dst": "hr-server",
+        "protocol": null,
+        "port": null,
+        "via": null,
+        "condition": null
+      },
+      {
+        "kind": "reachable",
+        "src": "guest-net",
+        "dst": "internet",
+        "protocol": null,
+        "port": null,
+        "via": null,
+        "condition": null
+      },
+      {
+        "kind": "unchanged",
+        "src": "admin-net",
+        "dst": "hr-server",
+        "protocol": null,
+        "port": null,
+        "via": null,
+        "condition": null
+      }
+    ],
+    "reformulation": "Le réseau guest-net ne doit plus joindre hr-server."
+  },
+  "candidate": {
+    "intent_id": "I017",
+    "base_version": "7c1e02d",
+    "configs": {
+      "r5": "frr version 9.1\nfrr defaults traditional\nhostname r5\nlog syslog informational\nno ipv6 forwarding\nservice integrated-vtysh-config\nip route 10.30.0.0/24 blackhole\n!\ninterface eth1\n description lien-r4\n ip address 10.0.45.2/30\n ip ospf cost 10\nexit\n!\ninterface eth2\n description guest-net\n ip address 10.20.0.1/24\n ip ospf cost 10\nexit\n!\ninterface lo\n ip address 10.255.0.5/32\n ip address 10.60.0.1/24\nexit\n!\nrouter ospf\n ospf router-id 10.255.0.5\n passive-interface eth2\n network 10.0.0.0/16 area 0\n network 10.20.0.0/24 area 0\n network 10.255.0.0/16 area 0\nexit\n!\nline vty\n!\nend\n"
+    }
+  },
+  "question": null,
+  "reason": null,
+  "attempts": 1,
+  "tokens": 812,
+  "latency_ms": 4200,
+  "features": {
+    "self_consistency": 0.67
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "id": "I017",
+  "text": "Isoler le VLAN invités du serveur RH",
+  "lang": "fr",
+  "category": "isolation",
+  "expected": "implement",
+  "topology": "main"
+}

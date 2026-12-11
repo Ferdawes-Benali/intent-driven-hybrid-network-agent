@@ -1,0 +1,33 @@
+{
+  "intent_id": "I017",
+  "properties": [
+    {
+      "kind": "isolated",
+      "src": "guest-net",
+      "dst": "hr-server",
+      "protocol": null,
+      "port": null,
+      "via": null,
+      "condition": null
+    },
+    {
+      "kind": "reachable",
+      "src": "guest-net",
+      "dst": "internet",
+      "protocol": null,
+      "port": null,
+      "via": null,
+      "condition": null
+    },
+    {
+      "kind": "unchanged",
+      "src": "admin-net",
+      "dst": "hr-server",
+      "protocol": null,
+      "port": null,
+      "via": null,
+      "condition": null
+    }
+  ],
+  "reformulation": "Le réseau guest-net ne doit plus joindre hr-server."
+}
