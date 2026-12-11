@@ -1,0 +1,21 @@
+# catalogue/intents/I002.yaml — auteur : P1
+id: I002
+author: P1
+split: tune
+category: reachability
+expected: implement
+text: Rendre le réseau des imprimantes joignable depuis le réseau d'administration
+lang: fr
+paraphrases:
+- {lang: fr, text: Le réseau admin doit pouvoir atteindre les imprimantes}
+- {lang: en, text: Make the printers network reachable from the admin network}
+params: {src: admin-net, dst: printers-net, router: r5, prefix: 10.60.0.0/24}
+gold_spec:
+  properties:
+  - {kind: reachable, src: admin-net, dst: printers-net}
+  - {kind: unchanged, src: admin-net, dst: hr-server}
+gold_configs: gold/I002/
+checkers:
+- {fn: reachable, src: admin-host, dst: printers-net}
+- {fn: reachable, src: admin-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}

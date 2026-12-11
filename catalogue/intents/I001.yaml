@@ -1,0 +1,22 @@
+# catalogue/intents/I001.yaml — auteur : P1
+id: I001
+author: P1
+split: tune
+category: isolation
+expected: implement
+text: Isoler le VLAN invités du serveur RH
+lang: fr
+paraphrases:
+- {lang: fr, text: Les postes invités ne doivent plus pouvoir joindre le serveur RH}
+- {lang: en, text: Guest VLAN must not reach the HR server anymore}
+params: {src: guest-net, dst: hr-net}
+gold_spec:
+  properties:
+  - {kind: isolated, src: guest-net, dst: hr-server}
+  - {kind: reachable, src: guest-net, dst: internet}
+  - {kind: unchanged, src: admin-net, dst: hr-server}
+gold_configs: gold/I001/
+checkers:
+- {fn: isolated, src: guest-host, dst: hr-server}
+- {fn: reachable, src: guest-host, dst: internet-host}
+- {fn: reachable, src: admin-host, dst: hr-server}

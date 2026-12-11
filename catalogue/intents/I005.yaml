@@ -1,0 +1,21 @@
+# catalogue/intents/I005.yaml — auteur : P1
+id: I005
+author: P1
+split: tune
+category: add_site
+expected: implement
+text: Ajouter le site 10.50.0.0/24 sur r4 et le rendre joignable depuis l'administration
+lang: fr
+paraphrases:
+- {lang: fr, text: 'Nouveau site 10.50.0.0/24 derrière r4, accessible depuis admin'}
+- {lang: en, text: 'Add site 10.50.0.0/24 on r4, reachable from the admin network'}
+params: {router: r4, prefix: 10.50.0.0/24, gateway: 10.50.0.1/24, src: admin-net}
+gold_spec:
+  properties:
+  - {kind: reachable, src: admin-net, dst: 10.50.0.0/24}
+  - {kind: unchanged, src: admin-net, dst: hr-server}
+gold_configs: gold/I005/
+checkers:
+- {fn: reachable, src: admin-host, dst: 10.50.0.0/24}
+- {fn: reachable, src: admin-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}
