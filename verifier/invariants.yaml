@@ -1,0 +1,25 @@
+# Invariants de politique du réseau principal, vérifiés pour TOUTE candidate.
+# Un invariant violé fait échouer la vérification (status "fail").
+invariants:
+  mgmt_reachable:
+    description: "Le réseau d'administration joint tous les routeurs gérés et tous les hôtes internes."
+    checks:
+      - {kind: reachable, src: admin-net, dst: r1}
+      - {kind: reachable, src: admin-net, dst: r2}
+      - {kind: reachable, src: admin-net, dst: r3}
+      - {kind: reachable, src: admin-net, dst: r4}
+      - {kind: reachable, src: admin-net, dst: r5}
+      - {kind: reachable, src: admin-net, dst: guest-host}
+      - {kind: reachable, src: admin-net, dst: hr-server}
+      - {kind: reachable, src: admin-net, dst: voip-host}
+  hr_isolated_from_internet:
+    description: "Le serveur RH n'est jamais joignable depuis Internet."
+    checks:
+      - {kind: isolated, src: internet, dst: hr-server}
+  no_default_leak:
+    description: "Le routeur de bordure n'annonce pas de route par défaut au fournisseur."
+    bgp_not_exported: {from: r1, to: r6, prefix: 0.0.0.0/0}
+  internet_access:
+    description: "Le réseau d'administration garde l'accès à Internet."
+    checks:
+      - {kind: reachable, src: admin-net, dst: internet}
