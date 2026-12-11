@@ -1,0 +1,7 @@
+# Seuils de la politique de mode, choisis sur l'ensemble de RÉGLAGE uniquement
+# et gelés avant les campagnes (plan §4.4, tâche 7).
+#   score < auto_below          -> auto  (déploiement direct)
+#   auto_below <= score < human_from -> slow (vagues + surveillance)
+#   score >= human_from         -> human (validation humaine puis vagues)
+auto_below: 0.25
+human_from: 0.70
