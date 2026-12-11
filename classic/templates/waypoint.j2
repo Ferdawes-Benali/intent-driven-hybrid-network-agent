@@ -1,2 +1,4 @@
-{#- Point de passage : coût OSPF du lien à éviter, appliqué aux deux extrémités. -#}
-interface {{ iface }}: ip ospf cost {{ cost }}
+{# Point de passage : coût OSPF relevé sur l'interface du lien à éviter. #}
+interface {{ iface }}
+ ip ospf cost {{ cost }}
+exit

@@ -1,0 +1,22 @@
+# catalogue/intents/I024.yaml — auteur : P3
+id: I024
+author: P3
+split: test
+category: isolation
+expected: implement
+text: Rendre la téléphonie IP injoignable depuis Internet
+lang: fr
+paraphrases:
+- {lang: fr, text: Internet ne doit plus atteindre le réseau VoIP}
+- {lang: en, text: The VoIP network must not be reachable from the Internet}
+params: {src: internet, dst: voip-net}
+gold_spec:
+  properties:
+  - {kind: isolated, src: internet, dst: voip-net}
+  - {kind: reachable, src: admin-net, dst: voip-net}
+  - {kind: unchanged, src: admin-net, dst: internet}
+gold_configs: gold/I024/
+checkers:
+- {fn: isolated, src: internet-host, dst: voip-host}
+- {fn: reachable, src: admin-host, dst: voip-host}
+- {fn: reachable, src: admin-host, dst: internet-host}

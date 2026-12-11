@@ -1,110 +1,143 @@
-"""Point d'entrée de la vérification (modèle statique, sans Batfish).
+"""verify() : spécification + candidate -> VerificationReport (interface I3).
 
-Algorithme (rapport, section « Algorithme de vérification ») :
-1. contrôle de périmètre ;
-2. chargement de la base et construction du candidat (base + fichiers remplacés) ;
-3. analyse syntaxique : une ligne non reconnue donne « fail » ;
-4. évaluation de chaque propriété ;
-5. évaluation des invariants ;
-6. verdict « pass » ou « fail ». Une panne inattendue donne « error ».
+Règles du contrat : une entrée PropertyResult par propriété, dans l'ordre ;
+contre-exemple d'une ligne obligatoire si une propriété n'est pas satisfaite ;
+aucune exception vers l'extérieur (status "error" à la place) ; délai 60 s.
 """
 
 from __future__ import annotations
 
+import logging
 import time
-from pathlib import Path
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 
-from contracts import ConfigCandidate, IntentSpec, PropertyResult, VerificationReport
-from verifier.frr_parser import RouterConfig, load_directory, parse_config
-from verifier.invariants import Invariant, load_invariants, violated_invariants
-from verifier.model import NetworkModel, load_inventory
-from verifier.properties import check_property
-from verifier.scope import check_scope
+from contracts.interfaces import NetworkSnapshot
+from contracts.models import ConfigCandidate, IntentSpec, PropertyResult, VerificationReport
+from netctl.model import Addressing, FrrSyntaxError
+from verifier.invariants import Invariant, load_invariants
+from verifier.spec_to_queries import SpecError, spec_to_queries
+
+log = logging.getLogger("verifier")
+VERIFY_TIMEOUT_S = 60.0
 
 
-class StaticVerifier:
-    """Vérificateur rapide en Python pur, utilisé en CI et comme repli de Batfish."""
+class _BaseVerifier:
+    backend_name = "base"
 
-    name = "static"
+    def __init__(self, invariants: list[Invariant] | None = None, timeout_s: float = VERIFY_TIMEOUT_S):
+        self.invariants = invariants if invariants is not None else load_invariants()
+        self.timeout_s = timeout_s
 
-    def __init__(self, invariants: list[Invariant] | None = None, inventory: dict | None = None) -> None:
-        self.invariants = load_invariants() if invariants is None else invariants
-        self.inventory = load_inventory() if inventory is None else inventory
-        self._base_cache: dict[Path, dict[str, RouterConfig]] = {}
+    def _engine(self, snap: NetworkSnapshot, cand: ConfigCandidate):  # pragma: no cover
+        raise NotImplementedError
 
-    def _base(self, base_dir: Path) -> dict[str, RouterConfig]:
-        key = base_dir.resolve()
-        if key not in self._base_cache:
-            self._base_cache[key] = load_directory(base_dir)
-        return self._base_cache[key]
-
-    def verify(
-        self,
-        spec: IntentSpec,
-        candidate: ConfigCandidate,
-        base_dir: Path,
-        intent_id: str = "",
-        base_version: str = "",
-    ) -> VerificationReport:
+    def verify(self, spec: IntentSpec, cand: ConfigCandidate, snap: NetworkSnapshot) -> VerificationReport:
         start = time.perf_counter()
+        pool = ThreadPoolExecutor(max_workers=1)
+        future = pool.submit(self._verify, spec, cand, snap)
         try:
-            report = self._verify(spec, candidate, Path(base_dir), intent_id, base_version)
-        except Exception as exc:  # une panne ne doit jamais laisser passer la candidate
-            report = VerificationReport(
-                intent_id=intent_id, status="error", message=f"{type(exc).__name__}: {exc}"
-            )
+            report = future.result(timeout=self.timeout_s)
+        except FutureTimeout:
+            report = self._error(spec, f"vérification interrompue après {self.timeout_s:.0f} s")
+        except Exception as exc:  # aucune exception ne sort du module
+            log.exception("erreur de vérification")
+            report = self._error(spec, f"{type(exc).__name__} : {exc}")
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
         report.latency_ms = int((time.perf_counter() - start) * 1000)
         return report
 
-    def _verify(
-        self, spec: IntentSpec, candidate: ConfigCandidate, base_dir: Path, intent_id: str, base_version: str
-    ) -> VerificationReport:
-        base_cfgs = self._base(base_dir)
-        if not base_cfgs:
+    def _error(self, spec: IntentSpec, message: str) -> VerificationReport:
+        return VerificationReport(
+            intent_id=spec.intent_id, status="error", backend=self.backend_name, message=message
+        )
+
+    def _verify(self, spec: IntentSpec, cand: ConfigCandidate, snap: NetworkSnapshot) -> VerificationReport:
+        try:
+            queries = spec_to_queries(spec)
+        except SpecError as exc:
+            return self._error(spec, str(exc))
+        if cand.base_version and snap.version and cand.base_version != snap.version:
+            log.warning("candidate construite sur %s, état courant %s", cand.base_version, snap.version)
+        try:
+            engine = self._engine(snap, cand)
+        except FrrSyntaxError as exc:
             return VerificationReport(
-                intent_id=intent_id, status="error", message=f"aucune configuration dans {base_dir}"
+                intent_id=spec.intent_id,
+                status="fail",
+                backend=self.backend_name,
+                properties=[
+                    PropertyResult(index=i, satisfied=False, counterexample=f"configuration refusée : {exc}")
+                    for i in range(len(queries))
+                ],
+                message="configuration candidate syntaxiquement invalide",
             )
-
-        scope = check_scope(candidate, base_cfgs, base_version)
-        if any(p.startswith("base obsolète") for p in scope):
-            return VerificationReport(intent_id=intent_id, status="error", message="; ".join(scope))
-        if scope:
-            return _fail_all(intent_id, spec, "hors périmètre : " + "; ".join(scope))
-
-        cand_cfgs = dict(base_cfgs)
-        for router, text in candidate.files.items():
-            cand_cfgs[router] = parse_config(text, name=router)
-        issues = [i for r in candidate.files for i in cand_cfgs[r].issues]
-        if issues:
-            return _fail_all(intent_id, spec, "erreur d'analyse : " + issues[0])
-
-        base_model = NetworkModel(base_cfgs, self.inventory)
-        cand_model = NetworkModel(cand_cfgs, self.inventory)
-
         results = []
-        for index, prop in enumerate(spec.properties):
-            outcome = check_property(cand_model, base_model, prop)
+        for q in queries:
+            ok, cex = engine.check(q)
             results.append(
                 PropertyResult(
-                    index=index, satisfied=outcome.satisfied, counterexample=outcome.counterexample
+                    index=q.index,
+                    satisfied=ok,
+                    counterexample=None if ok else (cex or f"{q.label()} non satisfaite"),
                 )
             )
-        violated = violated_invariants(cand_model, base_model, self.invariants)
-
-        ok = all(r.satisfied for r in results) and not violated
+        violated = []
+        for inv in self.invariants:
+            ok, cex = engine.check_invariant(inv)
+            if not ok:
+                violated.append(inv.name)
+                log.info("invariant violé : %s", cex)
+        if hasattr(engine, "close"):
+            engine.close()
+        status = "pass" if all(r.satisfied for r in results) and not violated else "fail"
+        message = "" if not violated else f"invariants violés : {', '.join(violated)}"
         return VerificationReport(
-            intent_id=intent_id,
-            status="pass" if ok else "fail",
+            intent_id=spec.intent_id,
+            status=status,
             properties=results,
-            invariants_violated=[name for name, _ in violated],
-            message="; ".join(f"{name} : {why}" for name, why in violated),
+            invariants_violated=violated,
+            backend=self.backend_name,
+            message=message,
         )
 
 
-def _fail_all(intent_id: str, spec: IntentSpec, reason: str) -> VerificationReport:
-    props = [
-        PropertyResult(index=i, satisfied=False, counterexample=reason) for i in range(len(spec.properties))
-    ]
-    if not props:
-        props = [PropertyResult(index=0, satisfied=False, counterexample=reason)]
-    return VerificationReport(intent_id=intent_id, status="fail", properties=props, message=reason)
+class StaticVerifier(_BaseVerifier):
+    """Vérificateur par défaut : modèle statique du plan de données (sans Docker)."""
+
+    backend_name = "static"
+
+    def _engine(self, snap: NetworkSnapshot, cand: ConfigCandidate):
+        from verifier.static_backend import StaticEngine
+
+        return StaticEngine(snap.configs, cand.configs, Addressing.load(snap.topology))
+
+
+class BatfishVerifier(_BaseVerifier):
+    """Vérificateur Batfish (service docker-compose « batfish »)."""
+
+    backend_name = "batfish"
+
+    def _engine(self, snap: NetworkSnapshot, cand: ConfigCandidate):
+        from verifier.batfish_session import BatfishEngine
+
+        return BatfishEngine(snap.configs, cand.configs, Addressing.load(snap.topology))
+
+
+def check_invariants_now(configs: dict[str, str], topology: str = "main") -> list[str]:
+    """Invariants violés par un état du réseau (mesure « violation en production »)."""
+    from verifier.static_backend import StaticEngine
+
+    engine = StaticEngine(configs, {}, Addressing.load(topology))
+    return [inv.name for inv in load_invariants() if not engine.check_invariant(inv)[0]]
+
+
+def make_verifier(name: str) -> Callable:
+    """Fabrique utilisée par agent/registry.py : static | batfish."""
+    if name == "static":
+        return StaticVerifier()
+    if name == "batfish":
+        return BatfishVerifier()
+    raise ValueError(f"vérificateur inconnu : {name}")

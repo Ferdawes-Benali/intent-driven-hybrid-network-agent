@@ -1,3 +1,7 @@
-{#- Ajout de site : adresse de passerelle sur lo, puis annonce du préfixe dans OSPF. -#}
-interface lo: ip address {{ gateway }}
-router ospf: network {{ prefix }} area {{ area }}
+{# Ajout de site : passerelle du nouveau préfixe portée par le routeur, annoncée dans OSPF. #}
+interface lo
+ ip address {{ gateway }}
+exit
+router ospf
+ network {{ prefix }} area {{ area | default("0") }}
+exit

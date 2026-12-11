@@ -1,0 +1,21 @@
+# catalogue/intents/I014.yaml — auteur : P2
+id: I014
+author: P2
+split: test
+category: reachability
+expected: implement
+text: Permettre au réseau invités de joindre le réseau du laboratoire
+lang: fr
+paraphrases:
+- {lang: fr, text: Les invités doivent atteindre lab-net}
+- {lang: en, text: Allow the guest network to reach the lab network}
+params: {src: guest-net, dst: lab-net, router: r2, prefix: 10.80.0.0/24}
+gold_spec:
+  properties:
+  - {kind: reachable, src: guest-net, dst: lab-net}
+  - {kind: unchanged, src: guest-net, dst: internet}
+gold_configs: gold/I014/
+checkers:
+- {fn: reachable, src: guest-host, dst: lab-net}
+- {fn: reachable, src: guest-host, dst: internet-host}
+- {fn: isolated, src: internet-host, dst: hr-server}

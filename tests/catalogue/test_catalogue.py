@@ -1,37 +1,44 @@
-"""Le catalogue fusionné est valide (même contrôle que « make catalogue »)."""
+from __future__ import annotations
 
-from pathlib import Path
-
-import pytest
-
-from agent.settings import load_settings
-from catalogue.validate import INTENTS, check_intent, load_splits
-from verifier import get_verifier
-
-PATHS = sorted(INTENTS.glob("*.yaml"))
+from catalogue.loader import load_all, splits
+from catalogue.oracle import confirm, same_spec
+from catalogue.validate import validate
 
 
-def test_splits_are_disjoint_and_sized():
-    splits = load_splits()
-    assert sum(s == "tune" for s in splits.values()) == 10
-    assert sum(s == "test" for s in splits.values()) == 20
+def test_catalogue_is_valid() -> None:
+    assert validate() == []
 
 
-@pytest.mark.parametrize("path", PATHS, ids=[p.stem for p in PATHS])
-def test_intent_is_valid(path: Path):
-    errors = check_intent(path, load_splits(), load_settings().base_dir, get_verifier("static"))
-    assert errors == [], errors
+def test_split_file() -> None:
+    """splits.yaml est gelé avec les 30 identifiants dès le départ ; les fichiers
+    arrivent par PR (une par auteur) et doivent tous y figurer."""
+    sp = splits()
+    assert len(sp["tune"]) == 10 and len(sp["test"]) == 20
+    listed = set(sp["tune"]) | set(sp["test"])
+    assert {e.id for e in load_all()} <= listed
 
 
-def test_trivial_intent_is_rejected(tmp_path):
-    """Une intention déjà vraie sur le réseau de base doit être refusée."""
-    text = (INTENTS / "I025.yaml").read_text(encoding="utf-8")
-    fake = tmp_path / "I025.yaml"
-    fake.write_text(
-        text.replace(
-            "kind: reachable, src: voip-net, dst: lab-net", "kind: reachable, src: admin-net, dst: voip-net"
-        ),
-        encoding="utf-8",
-    )
-    errors = check_intent(fake, load_splits(), load_settings().base_dir, get_verifier("static"))
-    assert any("déjà vraie" in e for e in errors)
+def test_oracle() -> None:
+    e = load_all()[0]
+    spec = e.spec()
+    assert confirm(e, spec)
+    reordered = spec.model_copy(update={"properties": list(reversed(spec.properties))})
+    assert same_spec(spec, reordered)
+    assert not confirm(e, spec.model_copy(update={"properties": spec.properties[:1]}))
+
+
+def test_checkers_on_fake_network(fake_net) -> None:
+    from catalogue.checkers import run_all
+    from waves.deploy import deploy_direct
+
+    e = load_all()[0]
+    assert not all(ok for ok, _ in run_all(e))
+    deploy_direct(e.candidate())
+    assert all(ok for ok, _ in run_all(e))
+
+
+def test_path_checker_from_internet(fake_net) -> None:
+    from catalogue.checkers import forward_paths
+
+    paths = forward_paths("internet-host", "voip-host")
+    assert paths and all(p[0] == "r6" and p[1] == "r1" for p in paths)

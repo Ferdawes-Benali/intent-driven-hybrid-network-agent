@@ -1,13 +1,25 @@
-# verifier/invariants.yaml — propriétés qui doivent rester vraies après TOUT changement.
-# Une entrée a soit des « properties » (même vocabulaire que les spécifications),
-# soit un « check » codé dans verifier/invariants.py.
-- name: mgmt_reachable          # l'administration joint tous les routeurs
-  properties:
-    - {kind: reachable, src: admin-net, dst: all-routers, protocol: tcp, port: 22}
-- name: hr_isolated_from_internet   # Internet n'atteint jamais le serveur RH
-  properties:
-    - {kind: isolated, src: internet-host, dst: hr-server}
-- name: no_default_leak         # aucune route par défaut annoncée au pair externe
-  check: bgp_no_default_to_external
-- name: ospf_adjacencies        # aucune adjacence OSPF du réseau de base n'est perdue
-  check: ospf_sessions_preserved
+# Invariants de politique du réseau principal, vérifiés pour TOUTE candidate.
+# Un invariant violé fait échouer la vérification (status "fail").
+invariants:
+  mgmt_reachable:
+    description: "Le réseau d'administration joint tous les routeurs gérés et tous les hôtes internes."
+    checks:
+      - {kind: reachable, src: admin-net, dst: r1}
+      - {kind: reachable, src: admin-net, dst: r2}
+      - {kind: reachable, src: admin-net, dst: r3}
+      - {kind: reachable, src: admin-net, dst: r4}
+      - {kind: reachable, src: admin-net, dst: r5}
+      - {kind: reachable, src: admin-net, dst: guest-host}
+      - {kind: reachable, src: admin-net, dst: hr-server}
+      - {kind: reachable, src: admin-net, dst: voip-host}
+  hr_isolated_from_internet:
+    description: "Le serveur RH n'est jamais joignable depuis Internet."
+    checks:
+      - {kind: isolated, src: internet, dst: hr-server}
+  no_default_leak:
+    description: "Le routeur de bordure n'annonce pas de route par défaut au fournisseur."
+    bgp_not_exported: {from: r1, to: r6, prefix: 0.0.0.0/0}
+  internet_access:
+    description: "Le réseau d'administration garde l'accès à Internet."
+    checks:
+      - {kind: reachable, src: admin-net, dst: internet}

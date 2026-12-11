@@ -1,0 +1,15 @@
+# catalogue/intents/I017.yaml — auteur : P3
+id: I017
+author: P3
+split: tune
+category: waypoint
+expected: clarify
+text: Faire passer le trafic par le cœur du réseau
+lang: fr
+paraphrases:
+- {lang: fr, text: Le trafic doit transiter par le cœur}
+- {lang: en, text: Route the traffic through the core}
+gold_answer: {status: clarify, question: 'Quel trafic (source et destination) et quel routeur de cœur (r2 ou r3) ?'}
+checkers:
+- {fn: reachable, src: admin-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}

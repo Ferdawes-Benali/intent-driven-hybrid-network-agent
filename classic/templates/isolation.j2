@@ -1,2 +1,2 @@
-{#- Isolation : route blackhole vers le réseau protégé, sur la passerelle du réseau source. -#}
-global: ip route {{ prefix }} blackhole
+{# Isolation : route blackhole vers le réseau protégé, posée sur le point d'entrée unique de la source. #}
+ip route {{ dst_prefix }} blackhole

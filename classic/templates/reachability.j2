@@ -1,2 +1,4 @@
-{#- Accessibilité : le préfixe destination est annoncé dans OSPF par son routeur. -#}
-router ospf: network {{ prefix }} area {{ area }}
+{# Joignabilité : annonce dans OSPF du réseau porté par le routeur. #}
+router ospf
+ network {{ prefix }} area {{ area | default("0") }}
+exit

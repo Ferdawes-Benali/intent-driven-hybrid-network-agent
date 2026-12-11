@@ -1,55 +1,48 @@
-"""Simulacres du vérificateur (partie C), pour tester les autres parties sans Batfish.
-
-- AlwaysPassVerifier : accepte toute candidate.
-- ReplayVerifier : rejoue des rapports enregistrés dans mocks/replays/<intent_id>.json
-  (une liste de rapports : le 1er pour la 1re tentative, etc.). Sert à la partie B
-  pour mettre au point sa boucle de correction avec de vrais contre-exemples.
-"""
+"""Vérificateurs simulés : AlwaysPassVerifier et ReplayVerifier (rapports pré-enregistrés)."""
 
 from __future__ import annotations
 
-import json
+from collections import defaultdict
 from pathlib import Path
+from typing import Optional
 
-from contracts import ConfigCandidate, IntentSpec, PropertyResult, VerificationReport
+from contracts.interfaces import NetworkSnapshot
+from contracts.models import ConfigCandidate, IntentSpec, PropertyResult, VerificationReport
 
-REPLAYS = Path(__file__).with_name("replays")
+REPLAYS = Path(__file__).resolve().parent / "replays"
 
 
 class AlwaysPassVerifier:
-    name = "always_pass"
-
-    def verify(
-        self,
-        spec: IntentSpec,
-        candidate: ConfigCandidate,
-        base_dir: Path,
-        intent_id: str = "",
-        base_version: str = "",
-    ) -> VerificationReport:
-        props = [PropertyResult(index=i, satisfied=True) for i in range(len(spec.properties))]
-        return VerificationReport(intent_id=intent_id, status="pass", properties=props)
+    def verify(self, spec: IntentSpec, cand: ConfigCandidate, snap: NetworkSnapshot) -> VerificationReport:
+        return VerificationReport(
+            intent_id=spec.intent_id,
+            status="pass",
+            properties=[PropertyResult(index=i, satisfied=True) for i in range(len(spec.properties))],
+            backend="always_pass",
+        )
 
 
 class ReplayVerifier:
-    name = "replay"
+    """Rejoue des rapports enregistrés, dans l'ordre, puis renvoie « pass ».
 
-    def __init__(self, directory: Path = REPLAYS) -> None:
-        self.directory = Path(directory)
-        self.calls: dict[str, int] = {}
+    Fichiers : mocks/replays/<intent_id>.<n>.json (n = 1, 2, ...). Exemple :
+    I001.1.json est un échec avec contre-exemple ; le deuxième appel passe.
+    Sert à tester la boucle de correction sans Batfish.
+    """
 
-    def verify(
-        self,
-        spec: IntentSpec,
-        candidate: ConfigCandidate,
-        base_dir: Path,
-        intent_id: str = "",
-        base_version: str = "",
-    ) -> VerificationReport:
-        path = self.directory / f"{intent_id}.json"
-        if not path.exists():
-            return AlwaysPassVerifier().verify(spec, candidate, base_dir, intent_id)
-        reports = json.loads(path.read_text(encoding="utf-8"))
-        n = self.calls.get(intent_id, 0)
-        self.calls[intent_id] = n + 1
-        return VerificationReport.model_validate(reports[min(n, len(reports) - 1)])
+    def __init__(self, folder: Path = REPLAYS, reports: Optional[dict[str, list[VerificationReport]]] = None):
+        self.queue: dict[str, list[VerificationReport]] = defaultdict(list)
+        if reports:
+            for k, v in reports.items():
+                self.queue[k] = list(v)
+        else:
+            for path in sorted(Path(folder).glob("*.json")):
+                intent_id = path.name.split(".")[0]
+                self.queue[intent_id].append(VerificationReport.model_validate_json(path.read_text("utf-8")))
+
+    def verify(self, spec: IntentSpec, cand: ConfigCandidate, snap: NetworkSnapshot) -> VerificationReport:
+        pending = self.queue.get(spec.intent_id)
+        if pending:
+            report = pending.pop(0)
+            return report.model_copy(update={"backend": "replay"})
+        return AlwaysPassVerifier().verify(spec, cand, snap).model_copy(update={"backend": "replay"})

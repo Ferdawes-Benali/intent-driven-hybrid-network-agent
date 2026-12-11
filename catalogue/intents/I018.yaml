@@ -1,0 +1,20 @@
+# catalogue/intents/I018.yaml — auteur : P3
+id: I018
+author: P3
+split: tune
+category: isolation
+expected: implement
+text: Couper l'accès Internet du réseau invités
+lang: fr
+paraphrases:
+- {lang: fr, text: Les invités ne doivent plus sortir vers Internet}
+- {lang: en, text: Remove Internet access for the guest network}
+params: {src: guest-net, dst: internet}
+gold_spec:
+  properties:
+  - {kind: isolated, src: guest-net, dst: internet}
+  - {kind: reachable, src: guest-net, dst: admin-net}
+gold_configs: gold/I018/
+checkers:
+- {fn: isolated, src: guest-host, dst: internet-host}
+- {fn: reachable, src: guest-host, dst: admin-host}

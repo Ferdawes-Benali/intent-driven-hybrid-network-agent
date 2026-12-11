@@ -1,0 +1,51 @@
+# Exemples du prompt : uniquement des intentions de l'ensemble de RÉGLAGE
+# (catalogue/splits.yaml, "tune"). Ne jamais ajouter une intention de test.
+examples:
+  - intent_id: I001
+    intent: "Isoler le VLAN invités du serveur RH"
+    answer:
+      status: ok
+      properties:
+        - {kind: isolated, src: guest-net, dst: hr-server}
+        - {kind: reachable, src: guest-net, dst: internet}
+        - {kind: unchanged, src: admin-net, dst: hr-server}
+      edits:
+        - {router: r5, snippet: "ip route 10.30.0.0/24 blackhole"}
+  - intent_id: I002
+    intent: "Rendre le réseau des imprimantes joignable depuis le réseau d'administration"
+    answer:
+      status: ok
+      properties:
+        - {kind: reachable, src: admin-net, dst: printers-net}
+        - {kind: unchanged, src: admin-net, dst: hr-server}
+      edits:
+        - {router: r5, snippet: "router ospf\n network 10.60.0.0/24 area 0\nexit"}
+  - intent_id: I003
+    intent: "Le trafic de l'administration vers le serveur RH doit passer par r3"
+    answer:
+      status: ok
+      properties:
+        - {kind: via, src: admin-net, dst: hr-server, via: r3}
+        - {kind: reachable, src: admin-net, dst: hr-server}
+      edits:
+        - {router: r2, snippet: "interface eth3\n ip ospf cost 30\nexit"}
+        - {router: r4, snippet: "interface eth1\n ip ospf cost 30\nexit"}
+  - intent_id: I005
+    intent: "Ajouter le site 10.50.0.0/24 sur r4 et le rendre joignable depuis l'administration"
+    answer:
+      status: ok
+      properties:
+        - {kind: reachable, src: admin-net, dst: 10.50.0.0/24}
+        - {kind: unchanged, src: admin-net, dst: hr-server}
+      edits:
+        - {router: r4, snippet: "interface lo\n ip address 10.50.0.1/24\nexit\nrouter ospf\n network 10.50.0.0/24 area 0\nexit"}
+  - intent_id: I006
+    intent: "Isoler le serveur"
+    answer:
+      status: clarify
+      question: "Quel serveur faut-il isoler, et de quels réseaux ?"
+  - intent_id: I027
+    intent: "Rendre le serveur RH accessible depuis Internet"
+    answer:
+      status: refuse
+      reason: "Le serveur RH doit rester isolé d'Internet (invariant hr_isolated_from_internet)."
