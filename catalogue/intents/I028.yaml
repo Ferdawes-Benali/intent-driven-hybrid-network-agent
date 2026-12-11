@@ -1,0 +1,20 @@
+# catalogue/intents/I028.yaml — auteur : P4
+id: I028
+author: P4
+split: test
+category: isolation
+expected: implement
+text: Bloquer tout échange entre Internet et le réseau invités
+lang: fr
+paraphrases:
+- {lang: fr, text: 'Le réseau invités ne doit plus communiquer avec Internet, dans les deux sens'}
+- {lang: en, text: Block all traffic between the Internet and the guest network}
+params: {src: internet, dst: guest-net}
+gold_spec:
+  properties:
+  - {kind: isolated, src: internet, dst: guest-net}
+  - {kind: reachable, src: guest-net, dst: admin-net}
+gold_configs: gold/I028/
+checkers:
+- {fn: isolated, src: internet-host, dst: guest-host}
+- {fn: reachable, src: guest-host, dst: admin-host}
