@@ -1,0 +1,22 @@
+# catalogue/intents/I007.yaml — auteur : P1
+id: I007
+author: P1
+split: test
+category: isolation
+expected: implement
+text: Le réseau VoIP ne doit plus pouvoir joindre le serveur RH
+lang: fr
+paraphrases:
+- {lang: fr, text: Isoler la téléphonie IP du serveur RH}
+- {lang: en, text: The VoIP network must no longer reach the HR server}
+params: {src: voip-net, dst: hr-net}
+gold_spec:
+  properties:
+  - {kind: isolated, src: voip-net, dst: hr-server}
+  - {kind: reachable, src: voip-net, dst: internet}
+  - {kind: unchanged, src: admin-net, dst: hr-server}
+gold_configs: gold/I007/
+checkers:
+- {fn: isolated, src: voip-host, dst: hr-server}
+- {fn: reachable, src: voip-host, dst: internet-host}
+- {fn: reachable, src: admin-host, dst: hr-server}

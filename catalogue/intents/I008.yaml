@@ -1,0 +1,21 @@
+# catalogue/intents/I008.yaml — auteur : P1
+id: I008
+author: P1
+split: test
+category: reachability
+expected: implement
+text: Le réseau des caméras doit être accessible depuis l'administration
+lang: fr
+paraphrases:
+- {lang: fr, text: Annoncer le réseau caméras pour que l'admin puisse le joindre}
+- {lang: en, text: The cameras network must be reachable from the admin network}
+params: {src: admin-net, dst: cameras-net, router: r3, prefix: 10.70.0.0/24}
+gold_spec:
+  properties:
+  - {kind: reachable, src: admin-net, dst: cameras-net}
+  - {kind: unchanged, src: voip-net, dst: hr-server}
+gold_configs: gold/I008/
+checkers:
+- {fn: reachable, src: admin-host, dst: cameras-net}
+- {fn: reachable, src: voip-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}
