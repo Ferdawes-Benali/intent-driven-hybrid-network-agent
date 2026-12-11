@@ -82,6 +82,8 @@ def _router_of(name: str, inventory: dict) -> str:
         return inventory["networks"][name]["router"]
     if name in inventory.get("hosts", {}):
         return inventory["networks"][inventory["hosts"][name]["network"]]["router"]
+    if name in inventory.get("external", {}):  # Internet : le trafic entre par r1
+        return inventory["external"][name]["router"]
     raise ClassicError(f"réseau source inconnu : {name}")
 
 
@@ -90,6 +92,8 @@ def _prefix_of(name: str, inventory: dict) -> str:
         return inventory["networks"][name]["prefix"]
     if name in inventory.get("hosts", {}):
         return f"{inventory['hosts'][name]['address']}/32"
+    if name in inventory.get("external", {}):  # Internet : route par défaut
+        return "0.0.0.0/0"
     return str(ipaddress.ip_network(name, strict=True))
 
 
