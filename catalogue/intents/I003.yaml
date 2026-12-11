@@ -1,0 +1,26 @@
+# catalogue/intents/I003.yaml — auteur : P1
+id: I003
+author: P1
+split: tune
+category: waypoint
+expected: implement
+text: Le trafic de l'administration vers le serveur RH doit passer par r3
+lang: fr
+paraphrases:
+- {lang: fr, text: Faire transiter admin -> RH par le routeur r3}
+- {lang: en, text: Traffic from admin to the HR server must go through r3}
+params:
+  src: admin-net
+  dst: hr-net
+  via: r3
+  link: [r2, r4]
+  cost: 30
+gold_spec:
+  properties:
+  - {kind: via, src: admin-net, dst: hr-server, via: r3}
+  - {kind: reachable, src: admin-net, dst: hr-server}
+gold_configs: gold/I003/
+checkers:
+- {fn: path_via, src: admin-host, dst: hr-server, via: r3}
+- {fn: reachable, src: admin-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}

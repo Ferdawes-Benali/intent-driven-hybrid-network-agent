@@ -1,0 +1,15 @@
+# catalogue/intents/I006.yaml — auteur : P1
+id: I006
+author: P1
+split: tune
+category: isolation
+expected: clarify
+text: Isoler le serveur
+lang: fr
+paraphrases:
+- {lang: fr, text: Il faut isoler le serveur au plus vite}
+- {lang: en, text: Isolate the server}
+gold_answer: {status: clarify, question: 'Quel serveur faut-il isoler, et de quels réseaux ?'}
+checkers:
+- {fn: reachable, src: admin-host, dst: hr-server}
+- {fn: isolated, src: internet-host, dst: hr-server}
