@@ -1,0 +1,46 @@
+# Plan d'adressage du réseau principal (topologie "main").
+# Source unique lue par netctl, le modèle hors ligne, le vérificateur et le
+# catalogue. Toute modification passe par une PR « contrat » (plan §4.1).
+topology: main
+lab_name: projet13
+asn_internal: 65001
+asn_isp: 65002
+
+routers:
+  r1: {loopback: 10.255.0.1, role: bordure}
+  r2: {loopback: 10.255.0.2, role: coeur}
+  r3: {loopback: 10.255.0.3, role: coeur}
+  r4: {loopback: 10.255.0.4, role: distribution}
+  r5: {loopback: 10.255.0.5, role: acces}
+  r6: {loopback: 10.255.0.6, role: fournisseur, managed: false}
+
+# Liens point à point : [routeur A, interface A, adresse A, routeur B, interface B, adresse B]
+links:
+  - [r1, eth1, 10.0.12.1/30, r2, eth1, 10.0.12.2/30]
+  - [r1, eth2, 10.0.13.1/30, r3, eth1, 10.0.13.2/30]
+  - [r2, eth2, 10.0.23.1/30, r3, eth2, 10.0.23.2/30]
+  - [r2, eth3, 10.0.24.1/30, r4, eth1, 10.0.24.2/30]
+  - [r3, eth3, 10.0.34.1/30, r4, eth2, 10.0.34.2/30]
+  - [r4, eth3, 10.0.45.1/30, r5, eth1, 10.0.45.2/30]
+  - [r1, eth3, 192.0.2.1/30, r6, eth1, 192.0.2.2/30]
+
+# Hôtes : un conteneur Linux par réseau d'utilisateurs.
+hosts:
+  admin-host: {ip: 10.10.0.5/24, gateway: 10.10.0.1, router: r2, router_if: eth4, net: admin-net}
+  guest-host: {ip: 10.20.0.5/24, gateway: 10.20.0.1, router: r5, router_if: eth2, net: guest-net}
+  hr-server: {ip: 10.30.0.10/24, gateway: 10.30.0.1, router: r4, router_if: eth4, net: hr-net}
+  voip-host: {ip: 10.40.0.5/24, gateway: 10.40.0.1, router: r3, router_if: eth4, net: voip-net}
+  internet-host: {ip: 203.0.113.10/24, gateway: 203.0.113.1, router: r6, router_if: eth2, net: internet}
+
+# Réseaux nommés. "rep" est l'adresse utilisée pour les sondes et la vérification.
+networks:
+  admin-net: {prefix: 10.10.0.0/24, rep: 10.10.0.5}
+  guest-net: {prefix: 10.20.0.0/24, rep: 10.20.0.5}
+  hr-net: {prefix: 10.30.0.0/24, rep: 10.30.0.10}
+  voip-net: {prefix: 10.40.0.0/24, rep: 10.40.0.5}
+  internet: {prefix: 203.0.113.0/24, rep: 203.0.113.10}
+  # Réseaux portés par une adresse de loopback, non annoncés dans la
+  # configuration de base (cibles des intentions « reachability »).
+  printers-net: {prefix: 10.60.0.0/24, rep: 10.60.0.1, router: r5}
+  cameras-net: {prefix: 10.70.0.0/24, rep: 10.70.0.1, router: r3}
+  lab-net: {prefix: 10.80.0.0/24, rep: 10.80.0.1, router: r2}

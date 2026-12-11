@@ -1,0 +1,94 @@
+# Topologie Containerlab « main » (générée depuis addressing.yaml, ne pas éditer à la main
+# sans mettre à jour le plan d'adressage). Démarrage : make lab-up
+name: projet13
+
+topology:
+  kinds:
+    linux:
+      image: quay.io/frrouting/frr:9.1.0
+  nodes:
+    r1:
+      kind: linux
+      binds:
+        - configs/daemons:/etc/frr/daemons:ro
+        - ../var/run/main/r1/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+    r2:
+      kind: linux
+      binds:
+        - configs/daemons:/etc/frr/daemons:ro
+        - ../var/run/main/r2/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+    r3:
+      kind: linux
+      binds:
+        - configs/daemons:/etc/frr/daemons:ro
+        - ../var/run/main/r3/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+    r4:
+      kind: linux
+      binds:
+        - configs/daemons:/etc/frr/daemons:ro
+        - ../var/run/main/r4/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+    r5:
+      kind: linux
+      binds:
+        - configs/daemons:/etc/frr/daemons:ro
+        - ../var/run/main/r5/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+    r6:
+      kind: linux
+      binds:
+        - configs/daemons:/etc/frr/daemons:ro
+        - ../var/run/main/r6/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+    admin-host:
+      kind: linux
+      image: alpine:3.20
+      exec:
+        - ip addr add 10.10.0.5/24 dev eth1
+        - ip route replace default via 10.10.0.1 dev eth1
+    guest-host:
+      kind: linux
+      image: alpine:3.20
+      exec:
+        - ip addr add 10.20.0.5/24 dev eth1
+        - ip route replace default via 10.20.0.1 dev eth1
+    hr-server:
+      kind: linux
+      image: alpine:3.20
+      exec:
+        - ip addr add 10.30.0.10/24 dev eth1
+        - ip route replace default via 10.30.0.1 dev eth1
+    voip-host:
+      kind: linux
+      image: alpine:3.20
+      exec:
+        - ip addr add 10.40.0.5/24 dev eth1
+        - ip route replace default via 10.40.0.1 dev eth1
+    internet-host:
+      kind: linux
+      image: alpine:3.20
+      exec:
+        - ip addr add 203.0.113.10/24 dev eth1
+        - ip route replace default via 203.0.113.1 dev eth1
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r3:eth1"]
+    - endpoints: ["r2:eth2", "r3:eth2"]
+    - endpoints: ["r2:eth3", "r4:eth1"]
+    - endpoints: ["r3:eth3", "r4:eth2"]
+    - endpoints: ["r4:eth3", "r5:eth1"]
+    - endpoints: ["r1:eth3", "r6:eth1"]
+    - endpoints: ["r2:eth4", "admin-host:eth1"]
+    - endpoints: ["r5:eth2", "guest-host:eth1"]
+    - endpoints: ["r4:eth4", "hr-server:eth1"]
+    - endpoints: ["r3:eth4", "voip-host:eth1"]
+    - endpoints: ["r6:eth2", "internet-host:eth1"]
