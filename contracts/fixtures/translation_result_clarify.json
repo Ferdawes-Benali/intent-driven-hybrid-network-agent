@@ -1,0 +1,11 @@
+{
+  "status": "clarify",
+  "spec": null,
+  "candidate": null,
+  "question": "Quel serveur faut-il isoler, et de quel réseau ?",
+  "reason": null,
+  "attempts": 1,
+  "tokens": 0,
+  "latency_ms": 0,
+  "features": {}
+}

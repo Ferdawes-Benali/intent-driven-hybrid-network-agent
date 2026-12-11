@@ -1,0 +1,12 @@
+{
+  "intent_id": "I017",
+  "outcome": "deployed",
+  "mode": "vagues",
+  "waves_done": 1,
+  "commit_avant": "7c1e02d",
+  "commit_apres": "b94a10f",
+  "loss_pct": 0.0,
+  "downtime_ms": 0,
+  "rollback_ms": null,
+  "message": ""
+}
